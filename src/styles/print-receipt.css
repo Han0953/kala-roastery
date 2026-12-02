@@ -1,0 +1,40 @@
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 6mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #kala-printable-receipt,
+  #kala-printable-receipt * {
+    visibility: visible !important;
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #kala-printable-receipt {
+    position: fixed !important;
+    inset-block-start: 0 !important;
+    inset-inline-start: 0 !important;
+    width: 100% !important;
+    max-width: 72mm !important;
+    border: none !important;
+    padding: 4mm !important;
+    margin: 0 auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,87 @@
+import { createBrowserRouter } from 'react-router';
+import { PublicLayout } from '@/components/layout/PublicLayout';
+import { AdminLayout } from '@/components/layout/AdminLayout';
+import { HomePage } from '@/pages/public/HomePage';
+import { MenuPage } from '@/pages/public/MenuPage';
+import { OrderTrackingPage } from '@/pages/public/OrderTrackingPage';
+import { ReservationPage } from '@/pages/public/ReservationPage';
+import { StoryPage } from '@/pages/public/StoryPage';
+import { LocationsPage } from '@/pages/public/LocationsPage';
+import { NotFoundPage } from '@/pages/public/NotFoundPage';
+
+function RouteHydrateFallback() {
+  return (
+    <div
+      aria-busy="true"
+      className="mx-auto max-w-5xl space-y-4 px-4 py-16 sm:px-6"
+    >
+      <div className="h-8 w-48 animate-pulse rounded bg-surface" />
+      <div className="h-4 w-80 max-w-full animate-pulse rounded bg-surface" />
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="h-44 animate-pulse rounded-card bg-surface" />
+        <div className="h-44 animate-pulse rounded-card bg-surface" />
+      </div>
+    </div>
+  );
+}
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    Component: PublicLayout,
+    HydrateFallback: RouteHydrateFallback,
+    children: [
+      { index: true, Component: HomePage },
+      { path: 'menu', Component: MenuPage },
+      {
+        path: 'scan',
+        lazy: () => import('@/pages/public/ScanQrPage'),
+      },
+      { path: 'order/:orderCode', Component: OrderTrackingPage },
+      { path: 'reservation', Component: ReservationPage },
+      { path: 'story', Component: StoryPage },
+      { path: 'locations', Component: LocationsPage },
+      { path: '*', Component: NotFoundPage },
+    ],
+  },
+  {
+    path: '/admin/login',
+    HydrateFallback: RouteHydrateFallback,
+    lazy: () => import('@/pages/admin/AdminLoginPage'),
+  },
+  {
+    path: '/admin',
+    Component: AdminLayout,
+    HydrateFallback: RouteHydrateFallback,
+    children: [
+      {
+        index: true,
+        lazy: () => import('@/pages/admin/DashboardPage'),
+      },
+      {
+        path: 'orders',
+        lazy: () => import('@/pages/admin/OrdersPage'),
+      },
+      {
+        path: 'menu',
+        lazy: () => import('@/pages/admin/MenuInventoryPage'),
+      },
+      {
+        path: 'tables',
+        lazy: () => import('@/pages/admin/TablesQrPage'),
+      },
+      {
+        path: 'reservations',
+        lazy: () => import('@/pages/admin/ReservationsPage'),
+      },
+      {
+        path: 'vouchers',
+        lazy: () => import('@/pages/admin/VouchersPage'),
+      },
+      {
+        path: 'cms',
+        lazy: () => import('@/pages/admin/CmsThemePage'),
+      },
+    ],
+  },
+]);
