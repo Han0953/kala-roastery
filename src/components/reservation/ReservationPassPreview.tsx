@@ -1,7 +1,7 @@
 import { forwardRef, useState, type RefObject } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { DownloadSimple, Printer } from '@phosphor-icons/react';
-import { formatDateTimeID } from '@/lib/format';
+import { formatDateTimeID, formatIDR } from '@/lib/format';
 import { downloadElementAsPng } from '@/lib/receiptExport';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useCmsStore } from '@/store/useCmsStore';
@@ -140,6 +140,37 @@ export const ReservationPassPreview = forwardRef<
             {reservation.guestCount} {lang === 'en' ? 'guests' : 'tamu'})
           </dd>
         </div>
+        <div className="flex justify-between gap-2">
+          <dt className="text-[#594E46]">
+            {lang === 'en' ? 'Booking Term' : 'Syarat Meja'}
+          </dt>
+          <dd className="text-right font-semibold text-[#1F1A17]">
+            {reservation.requirementMode === 'linked-order' &&
+            reservation.linkedOrderCode
+              ? `${lang === 'en' ? 'Order' : 'Pesanan'} ${reservation.linkedOrderCode}`
+              : reservation.depositAmount && reservation.depositAmount > 0
+                ? `Deposit ${formatIDR(reservation.depositAmount)}`
+                : lang === 'en'
+                  ? 'Verified'
+                  : 'Tercatat'}
+          </dd>
+        </div>
+        {reservation.paymentProof && (
+          <>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#594E46]">Ref QRIS</dt>
+              <dd className="text-right font-medium text-[#1F1A17]">
+                {reservation.paymentProof.referenceId}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#594E46]">Hash Keamanan</dt>
+              <dd className="text-right font-semibold text-[#1F6644]">
+                {reservation.paymentProof.verificationHash}
+              </dd>
+            </div>
+          </>
+        )}
         {reservation.notes && (
           <div className="pt-1">
             <dt className="text-[#594E46]">
@@ -214,12 +245,13 @@ export function ReservationPassActions({
   };
 
   return (
-    <div className="no-print flex flex-wrap justify-center gap-3">
+    <div className="no-print flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3">
       <Button
         variant="primary"
         isLoading={isExporting}
         leftIcon={<DownloadSimple size={18} weight="bold" aria-hidden="true" />}
         onClick={() => void handleDownloadPng()}
+        className="w-full whitespace-nowrap sm:w-auto"
       >
         {isExporting
           ? lang === 'en'
@@ -233,6 +265,7 @@ export function ReservationPassActions({
         variant="outline"
         leftIcon={<Printer size={18} weight="bold" aria-hidden="true" />}
         onClick={() => window.print()}
+        className="w-full whitespace-nowrap sm:w-auto"
       >
         {lang === 'en' ? 'Print Pass' : 'Cetak Tiket'}
       </Button>

@@ -298,13 +298,14 @@ export function PublicHeader() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
+              aria-label="Buka menu navigasi"
+              title="Buka menu navigasi"
               className={cn(
-                'kala-pressable inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-control border px-3 text-sm font-medium lg:hidden sm:h-11 sm:px-3.5',
+                'kala-pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border lg:hidden sm:h-11 sm:w-11',
                 isHeroMerged ? heroControlClass : solidControlClass,
               )}
             >
-              <List size={18} weight="bold" aria-hidden="true" />
-              <span>{t.nav.moreMenu}</span>
+              <List size={20} weight="bold" aria-hidden="true" />
             </button>
           </div>
         </div>

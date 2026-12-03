@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { MagnifyingGlass, Ticket } from '@phosphor-icons/react';
+import { formatIDR } from '@/lib/format';
 import { useOperationsStore } from '@/store/useOperationsStore';
 import { useUiStore } from '@/store/useUiStore';
 import { Badge } from '@/components/ui/Badge';
@@ -7,6 +8,10 @@ import { Button } from '@/components/ui/Button';
 import { KalaDataTable, type KalaColumn } from '@/components/ui/KalaDataTable';
 import { KalaModal } from '@/components/ui/KalaModal';
 import { KalaSelect } from '@/components/ui/KalaSelect';
+import {
+  PaymentProofCard,
+  getPaymentStatusMeta,
+} from '@/components/payment/PaymentProofCard';
 import {
   ReservationPassActions,
   ReservationPassPreview,
@@ -16,7 +21,7 @@ import {
 import type { Reservation, ReservationStatus, TableArea } from '@/types/domain';
 
 const STATUS_OPTIONS: Array<{ value: ReservationStatus; label: string }> = [
-  { value: 'pending', label: 'Menunggu Konfirmasi' },
+  { value: 'pending', label: 'Menunggu' },
   { value: 'confirmed', label: 'Terkonfirmasi' },
   { value: 'completed', label: 'Selesai' },
   { value: 'cancelled', label: 'Dibatalkan' },
@@ -26,6 +31,9 @@ export function ReservationsPage() {
   const reservations = useOperationsStore((s) => s.reservations);
   const updateReservationStatus = useOperationsStore(
     (s) => s.updateReservationStatus,
+  );
+  const updateReservationPaymentStatus = useOperationsStore(
+    (s) => s.updateReservationPaymentStatus,
   );
   const pushToast = useUiStore((s) => s.pushToast);
 
@@ -82,14 +90,23 @@ export function ReservationsPage() {
     },
     {
       key: 'area',
-      header: 'Area',
+      header: 'Area & Syarat',
       render: (row) => (
-        <div>
-          <Badge tone="neutral">
-            {row.area === 'indoor' ? 'Indoor' : 'Outdoor'}
-          </Badge>
+        <div className="space-y-1">
+          <div className="flex flex-wrap gap-1.5">
+            <Badge tone="neutral">
+              {row.area === 'indoor' ? 'Indoor' : 'Outdoor'}
+            </Badge>
+            {row.requirementMode === 'linked-order' && row.linkedOrderCode ? (
+              <Badge tone="success">Order {row.linkedOrderCode}</Badge>
+            ) : row.depositAmount && row.depositAmount > 0 ? (
+              <Badge tone={getPaymentStatusMeta(row.paymentStatus, 'id').tone}>
+                Deposit {formatIDR(row.depositAmount)}
+              </Badge>
+            ) : null}
+          </div>
           {row.notes && (
-            <p className="mt-1 text-xs text-ink-muted">{row.notes}</p>
+            <p className="text-xs text-ink-muted">{row.notes}</p>
           )}
         </div>
       ),
@@ -107,8 +124,8 @@ export function ReservationsPage() {
       key: 'actions',
       header: 'Aksi & Tiket',
       render: (row) => (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="w-44 max-w-full">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          <div className="min-w-[10.5rem] flex-1 sm:w-40 sm:flex-none">
             <KalaSelect
               ariaLabel={`Ubah status ${row.bookingCode}`}
               value={row.status}
@@ -128,6 +145,7 @@ export function ReservationsPage() {
             size="sm"
             leftIcon={<Ticket size={15} aria-hidden="true" />}
             onClick={() => setPassTargetId(row.id)}
+            className="shrink-0 whitespace-nowrap"
           >
             Tiket
           </Button>
@@ -218,11 +236,40 @@ export function ReservationsPage() {
       <KalaModal
         open={Boolean(passTarget)}
         onClose={() => setPassTargetId(null)}
-        title={passTarget ? `Tiket Reservasi ${passTarget.bookingCode}` : ''}
+        title={passTarget ? `Tiket & Bukti ${passTarget.bookingCode}` : ''}
         closeLabel="Tutup tiket reservasi"
       >
         {passTarget && (
           <div className="space-y-5">
+            <PaymentProofCard
+              paymentStatus={passTarget.paymentStatus}
+              proof={passTarget.paymentProof}
+              linkedOrderCode={passTarget.linkedOrderCode}
+              lang="id"
+              adminControls={
+                passTarget.paymentProof
+                  ? {
+                      onVerifyPaid: () => {
+                        updateReservationPaymentStatus(passTarget.id, 'paid');
+                        pushToast({
+                          tone: 'success',
+                          title: `Deposit ${passTarget.bookingCode} diverifikasi sah`,
+                        });
+                      },
+                      onReject: () => {
+                        updateReservationPaymentStatus(
+                          passTarget.id,
+                          'rejected',
+                        );
+                        pushToast({
+                          tone: 'warning',
+                          title: `Deposit ${passTarget.bookingCode} ditandai mencurigakan`,
+                        });
+                      },
+                    }
+                  : undefined
+              }
+            />
             <ReservationPassPreview ref={passRef} reservation={passTarget} />
             <ReservationPassActions
               passRef={passRef}

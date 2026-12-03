@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useCmsStore } from '@/store/useCmsStore';
+import { useOperationsStore } from '@/store/useOperationsStore';
 import { useOrderStore } from '@/store/useOrderStore';
 import { AppLink } from '@/components/ui/AppLink';
 
@@ -30,12 +31,16 @@ export interface AdminNavItem {
 export function useAdminNavItems(): AdminNavItem[] {
   const orders = useOrderStore((s) => s.orders);
   const items = useCatalogStore((s) => s.items);
+  const reservations = useOperationsStore((s) => s.reservations);
 
   const activeOrdersCount = orders.filter(
     (o) => o.status === 'pending' || o.status === 'preparing',
   ).length;
   const lowStockCount = items.filter(
     (i) => i.stock <= i.lowStockThreshold,
+  ).length;
+  const pendingReservationsCount = reservations.filter(
+    (r) => r.status === 'pending',
   ).length;
 
   return [
@@ -55,7 +60,13 @@ export function useAdminNavItems(): AdminNavItem[] {
       badgeTone: 'warning',
     },
     { to: '/admin/tables', label: 'Meja & QR', icon: QrCode },
-    { to: '/admin/reservations', label: 'Reservasi', icon: CalendarCheck },
+    {
+      to: '/admin/reservations',
+      label: 'Reservasi',
+      icon: CalendarCheck,
+      badgeCount: pendingReservationsCount,
+      badgeTone: 'accent',
+    },
     { to: '/admin/vouchers', label: 'Vouchers', icon: Ticket },
     { to: '/admin/cms', label: 'CMS & Tema', icon: Sliders },
   ];

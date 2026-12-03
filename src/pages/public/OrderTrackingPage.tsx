@@ -17,6 +17,7 @@ import { AppLink } from '@/components/ui/AppLink';
 import { Badge } from '@/components/ui/Badge';
 import { ReceiptActions } from '@/components/receipt/ReceiptActions';
 import { ReceiptPreview } from '@/components/receipt/ReceiptPreview';
+import { PaymentProofCard } from '@/components/payment/PaymentProofCard';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import type { OrderStatus } from '@/types/domain';
 
@@ -29,7 +30,7 @@ const FLOW_STEPS: Array<{ key: Exclude<OrderStatus, 'cancelled'>; icon: typeof C
 
 export function OrderTrackingPage() {
   const { orderCode = '' } = useParams<{ orderCode: string }>();
-  const { t } = useTranslation();
+  const { lang, t } = useTranslation();
   const orders = useOrderStore((s) => s.orders);
   const receiptRef = useRef<HTMLDivElement>(null);
 
@@ -197,7 +198,13 @@ export function OrderTrackingPage() {
           <ReceiptActions receiptRef={receiptRef} orderCode={order.orderCode} />
         </div>
 
-        <aside className="no-print space-y-4 lg:col-span-5">
+        <aside className="no-print space-y-5 lg:col-span-5">
+          <PaymentProofCard
+            paymentStatus={order.paymentStatus}
+            proof={order.paymentProof}
+            lang={lang}
+          />
+
           <div className="rounded-card border border-line bg-elevated p-5">
             <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink-muted">
               {t.order.recentOrdersTitle}

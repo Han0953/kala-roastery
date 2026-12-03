@@ -1,18 +1,27 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   CalendarCheck,
   Check,
   CheckCircle,
   DownloadSimple,
+  Info,
   MagnifyingGlass,
+  QrCode,
+  Receipt,
   Ticket,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
+import { formatIDR } from '@/lib/format';
+import {
+  RESERVATION_DEPOSIT_PER_GUEST,
+  calculateReservationDeposit,
+} from '@/lib/payment';
 import { reservationSchema } from '@/lib/validation';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useOperationsStore } from '@/store/useOperationsStore';
+import { useOrderStore } from '@/store/useOrderStore';
 import { useUiStore } from '@/store/useUiStore';
 import { AppLink } from '@/components/ui/AppLink';
 import { Badge } from '@/components/ui/Badge';
@@ -22,13 +31,20 @@ import { KalaDatePicker } from '@/components/ui/KalaDatePicker';
 import { KalaModal } from '@/components/ui/KalaModal';
 import { KalaSelect } from '@/components/ui/KalaSelect';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
+import { QrisPaymentModal } from '@/components/payment/QrisPaymentModal';
+import { PaymentProofCard } from '@/components/payment/PaymentProofCard';
 import {
   ReservationPassActions,
   ReservationPassPreview,
   getReservationStatusLabel,
   getReservationStatusTone,
 } from '@/components/reservation/ReservationPassPreview';
-import type { TableArea } from '@/types/domain';
+import type {
+  PaymentProof,
+  PaymentStatus,
+  ReservationRequirementMode,
+  TableArea,
+} from '@/types/domain';
 
 const TIME_SLOTS = [
   '08:00',
@@ -56,7 +72,16 @@ export function ReservationPage() {
   const { lang, t } = useTranslation();
   const reservations = useOperationsStore((s) => s.reservations);
   const createReservation = useOperationsStore((s) => s.createReservation);
+  const orders = useOrderStore((s) => s.orders);
   const pushToast = useUiStore((s) => s.pushToast);
+
+  const eligibleOrders = useMemo(
+    () =>
+      orders.filter(
+        (o) => o.status !== 'cancelled' && o.paymentStatus !== 'rejected',
+      ),
+    [orders],
+  );
 
   const todayStr = getTodayDateString();
   const [date, setDate] = useState(todayStr);
@@ -66,8 +91,16 @@ export function ReservationPage() {
   const [guestName, setGuestName] = useState('');
   const [guestContact, setGuestContact] = useState('');
   const [notes, setNotes] = useState('');
+  const [requirementMode, setRequirementMode] =
+    useState<ReservationRequirementMode>('deposit-qris');
+  const [linkedOrderCode, setLinkedOrderCode] = useState<string>(
+    eligibleOrders[0]?.orderCode ?? '',
+  );
+  const [agreedTerms, setAgreedTerms] = useState(false);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
+  const [depositQrisOpen, setDepositQrisOpen] = useState(false);
 
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -77,6 +110,14 @@ export function ReservationPage() {
 
   const confirmedPassRef = useRef<HTMLDivElement>(null);
   const modalPassRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!confirmedId) return;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [confirmedId]);
+
+  const parsedGuestCount = Number.parseInt(guestCount, 10) || 2;
+  const depositAmount = calculateReservationDeposit(parsedGuestCount);
 
   const confirmed = confirmedId
     ? reservations.find((r) => r.id === confirmedId) ?? null
@@ -98,41 +139,119 @@ export function ReservationPage() {
     };
   });
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setErrors({});
+  const orderOptions = eligibleOrders.map((o) => ({
+    value: o.orderCode,
+    label: `${o.orderCode} • ${o.customerName}`,
+    meta: `${formatIDR(o.totalAmount)}`,
+  }));
 
+  const validateBaseForm = (): boolean => {
+    setErrors({});
     const parsed = reservationSchema.safeParse({
       guestName,
       guestContact,
       date,
       timeSlot,
-      guestCount: Number.parseInt(guestCount, 10),
+      guestCount: parsedGuestCount,
       area,
       notes,
     });
 
+    const nextErrors: Record<string, string> = {};
     if (!parsed.success) {
-      const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const key = String(issue.path[0] ?? 'form');
         if (!nextErrors[key]) {
           nextErrors[key] = issue.message;
         }
       }
+    }
+
+    if (requirementMode === 'linked-order') {
+      const selectedOrder = eligibleOrders.find(
+        (o) => o.orderCode === linkedOrderCode,
+      );
+      if (!selectedOrder) {
+        nextErrors.linkedOrderCode =
+          lang === 'en'
+            ? 'Please place a menu order first or choose QRIS deposit.'
+            : 'Pilih pesanan menu yang aktif terlebih dahulu atau gunakan Deposit QRIS.';
+      }
+    }
+
+    if (!agreedTerms) {
+      nextErrors.agreedTerms =
+        lang === 'en'
+          ? 'Please agree to the KALA ROASTERY reservation terms.'
+          : 'Centang persetujuan syarat & ketentuan reservasi terlebih dahulu.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!validateBaseForm()) return;
+
+    if (requirementMode === 'deposit-qris') {
+      setDepositQrisOpen(true);
       return;
     }
 
-    const created = createReservation(parsed.data);
+    const created = createReservation({
+      guestName: guestName.trim(),
+      guestContact: guestContact.trim(),
+      date,
+      timeSlot,
+      guestCount: parsedGuestCount,
+      area,
+      notes,
+      requirementMode: 'linked-order',
+      linkedOrderCode,
+      depositAmount: 0,
+      paymentStatus: 'paid',
+    });
+
     setConfirmedId(created.id);
     pushToast({
       tone: 'success',
       title: `${t.reservation.confirmedTitle}: ${created.bookingCode}`,
       description:
         lang === 'en'
-          ? 'Saved locally on this device so you can check or download anytime.'
-          : 'Otomatis tersimpan di perangkat ini agar bisa dicek dan diunduh kapan saja.',
+          ? `Deposit waived via order ${linkedOrderCode}. Saved locally.`
+          : `Bebas deposit lewat pesanan ${linkedOrderCode}. Tersimpan otomatis di perangkat ini.`,
+    });
+  };
+
+  const handleDepositComplete = (
+    proof: PaymentProof,
+    paymentStatus: PaymentStatus,
+  ) => {
+    setDepositQrisOpen(false);
+    const created = createReservation({
+      guestName: guestName.trim(),
+      guestContact: guestContact.trim(),
+      date,
+      timeSlot,
+      guestCount: parsedGuestCount,
+      area,
+      notes,
+      requirementMode: 'deposit-qris',
+      depositAmount,
+      paymentStatus,
+      paymentProof: proof,
+    });
+
+    setConfirmedId(created.id);
+    pushToast({
+      tone: paymentStatus === 'paid' ? 'success' : 'warning',
+      title: `${t.reservation.confirmedTitle}: ${created.bookingCode}`,
+      description: `${proof.referenceId} • Deposit ${formatIDR(depositAmount)}`,
     });
   };
 
@@ -199,7 +318,16 @@ export function ReservationPage() {
             bookingCode={confirmed.bookingCode}
           />
 
-          <div className="no-print flex flex-wrap justify-center gap-3 border-t border-line pt-5">
+          <div className="no-print">
+            <PaymentProofCard
+              paymentStatus={confirmed.paymentStatus}
+              proof={confirmed.paymentProof}
+              linkedOrderCode={confirmed.linkedOrderCode}
+              lang={lang}
+            />
+          </div>
+
+          <div className="no-print flex flex-col gap-2.5 border-t border-line pt-5 sm:flex-row sm:justify-center sm:gap-3">
             <Button
               variant="secondary"
               onClick={() => {
@@ -207,13 +335,15 @@ export function ReservationPage() {
                 setGuestName('');
                 setGuestContact('');
                 setNotes('');
+                setAgreedTerms(false);
               }}
+              className="w-full whitespace-nowrap sm:w-auto"
             >
               {t.reservation.makeAnother}
             </Button>
             <AppLink
               to="/menu"
-              className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 py-2 text-sm font-medium text-ink"
+              className="kala-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 py-2 text-sm font-medium text-ink sm:w-auto"
             >
               <span>{t.nav.menu}</span>
               <ArrowRight size={15} weight="bold" aria-hidden="true" />
@@ -237,7 +367,7 @@ export function ReservationPage() {
       </ScrollReveal>
 
       {/* Cek Reservasi (Lookup by Booking Code / Contact / Name) */}
-      <ScrollReveal immediate delay={0.05} className="mb-8">
+      <ScrollReveal immediate delay={0.05} className="mb-6">
         <form
           id="cek-reservasi"
           onSubmit={handleLookupReservation}
@@ -278,7 +408,11 @@ export function ReservationPage() {
                 className="min-h-[44px] w-full rounded-control border border-line-strong bg-surface py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-ink-muted/75 focus:border-accent"
               />
             </div>
-            <Button type="submit" variant="secondary" className="sm:w-auto">
+            <Button
+              type="submit"
+              variant="secondary"
+              className="w-full whitespace-nowrap sm:w-auto"
+            >
               {lang === 'en' ? 'Check Reservation' : 'Cek Reservasi'}
             </Button>
           </div>
@@ -294,7 +428,43 @@ export function ReservationPage() {
         </form>
       </ScrollReveal>
 
-      <ScrollReveal immediate delay={0.1}>
+      {/* Syarat & Ketentuan Reservasi */}
+      <ScrollReveal immediate delay={0.08} className="mb-8">
+        <section className="space-y-3 rounded-card border border-accent/30 bg-accent-soft/50 p-5">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-accent">
+            <Info size={16} weight="bold" aria-hidden="true" />
+            <span>
+              {lang === 'en'
+                ? 'Table Reservation Policy'
+                : 'Syarat & Ketentuan Reservasi Meja'}
+            </span>
+          </div>
+          <ul className="grid gap-2 text-xs leading-relaxed text-ink sm:grid-cols-3 sm:gap-4">
+            <li className="rounded-control border border-line bg-elevated/90 p-3">
+              <p className="font-semibold text-ink">
+                1. Deposit QRIS atau Tautan Pesanan
+              </p>
+              <p className="mt-1 text-ink-muted">
+                Tidak wajib pesan menu dulu: pilih <strong>Deposit QRIS {formatIDR(RESERVATION_DEPOSIT_PER_GUEST)}/tamu</strong> (100% jadi potongan belanja di bar), atau <strong>Bebas Deposit Rp 0</strong> bila sudah punya pesanan menu aktif.
+              </p>
+            </li>
+            <li className="rounded-control border border-line bg-elevated/90 p-3">
+              <p className="font-semibold text-ink">2. Toleransi 15 Menit</p>
+              <p className="mt-1 text-ink-muted">
+                Meja ditahan maksimal 15 menit setelah jadwal kunjungan. Lewat batas waktu tanpa konfirmasi, meja dapat dialihkan ke tamu walk-in.
+              </p>
+            </li>
+            <li className="rounded-control border border-line bg-elevated/90 p-3">
+              <p className="font-semibold text-ink">3. Pembatalan &amp; Keamanan</p>
+              <p className="mt-1 text-ink-muted">
+                Perubahan jadwal maksimal 2 jam sebelumnya. Tiket reservasi memuat kode QR &amp; hash verifikasi unik untuk keamanan di kasir.
+              </p>
+            </li>
+          </ul>
+        </section>
+      </ScrollReveal>
+
+      <ScrollReveal immediate delay={0.12}>
         <form
           onSubmit={handleSubmit}
           noValidate
@@ -393,6 +563,96 @@ export function ReservationPage() {
             </div>
           </fieldset>
 
+          {/* Pilihan Syarat Reservasi: Deposit QRIS vs Tautkan Pesanan */}
+          <fieldset className="space-y-3 rounded-card border border-line bg-surface/60 p-4 sm:p-5">
+            <legend className="text-sm font-semibold text-ink">
+              {lang === 'en'
+                ? 'Choose Reservation Requirement'
+                : 'Pilih Syarat Konfirmasi Meja'}
+            </legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                aria-pressed={requirementMode === 'deposit-qris'}
+                onClick={() => {
+                  setRequirementMode('deposit-qris');
+                  if (errors.linkedOrderCode) {
+                    setErrors({ ...errors, linkedOrderCode: '' });
+                  }
+                }}
+                className={cn(
+                  'kala-pressable flex flex-col items-start gap-1.5 rounded-control border p-3.5 text-left transition-colors',
+                  requirementMode === 'deposit-qris'
+                    ? 'border-accent bg-accent-soft text-ink'
+                    : 'border-line-strong bg-elevated text-ink hover:border-accent',
+                )}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                    <QrCode size={16} weight="bold" aria-hidden="true" className="text-accent" />
+                    <span>Deposit QRIS (Simulasi)</span>
+                  </span>
+                  <span className="tabular-mono text-xs font-bold text-accent">
+                    {formatIDR(depositAmount)}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  Reservasi langsung tanpa pesan menu dulu. Deposit {formatIDR(RESERVATION_DEPOSIT_PER_GUEST)} x {parsedGuestCount} tamu jadi saldo belanja di kasir.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={requirementMode === 'linked-order'}
+                onClick={() => setRequirementMode('linked-order')}
+                className={cn(
+                  'kala-pressable flex flex-col items-start gap-1.5 rounded-control border p-3.5 text-left transition-colors',
+                  requirementMode === 'linked-order'
+                    ? 'border-accent bg-accent-soft text-ink'
+                    : 'border-line-strong bg-elevated text-ink hover:border-accent',
+                )}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                    <Receipt size={16} weight="bold" aria-hidden="true" className="text-accent" />
+                    <span>Sudah Pesan Menu</span>
+                  </span>
+                  <Badge tone="success">Bebas Deposit</Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  Tautkan kode pesanan aktif Anda (`KALA-...`) untuk reservasi meja tanpa biaya deposit tambahan.
+                </p>
+              </button>
+            </div>
+
+            {requirementMode === 'linked-order' && (
+              <div className="pt-2">
+                {eligibleOrders.length > 0 ? (
+                  <KalaSelect
+                    label="Pilih Pesanan Menu Anda"
+                    options={orderOptions}
+                    value={linkedOrderCode}
+                    onChange={setLinkedOrderCode}
+                    error={errors.linkedOrderCode}
+                  />
+                ) : (
+                  <div className="flex flex-col gap-3 rounded-control border border-warning/40 bg-warning-bg p-3.5 text-xs text-ink sm:flex-row sm:items-center sm:justify-between">
+                    <p>
+                      Belum ada pesanan menu aktif di perangkat ini. Pesan menu dulu agar bebas deposit, atau gunakan opsi Deposit QRIS.
+                    </p>
+                    <AppLink
+                      to="/menu"
+                      className="kala-btn-primary inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-4 py-2 text-xs font-semibold"
+                    >
+                      <span>Pesan Menu Dulu</span>
+                      <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                    </AppLink>
+                  </div>
+                )}
+              </div>
+            )}
+          </fieldset>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               id="reservation-guest-name"
@@ -427,15 +687,48 @@ export function ReservationPage() {
             maxLength={240}
           />
 
-          <div className="flex justify-end border-t border-line pt-5">
+          <div className="space-y-2 border-t border-line pt-5">
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink sm:text-sm">
+              <input
+                id="reservation-agree-terms"
+                type="checkbox"
+                checked={agreedTerms}
+                onChange={(e) => {
+                  setAgreedTerms(e.target.checked);
+                  if (errors.agreedTerms) {
+                    setErrors({ ...errors, agreedTerms: '' });
+                  }
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+              />
+              <span>
+                Saya menyetujui syarat reservasi KALA ROASTERY (toleransi keterlambatan 15 menit serta ketentuan deposit / tautan pesanan).
+              </span>
+            </label>
+            {errors.agreedTerms && (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {errors.agreedTerms}
+              </p>
+            )}
+          </div>
+
+          <div className="flex justify-end">
             <Button
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full sm:w-auto"
-              leftIcon={<CalendarCheck size={18} weight="bold" aria-hidden="true" />}
+              className="w-full whitespace-nowrap sm:w-auto"
+              leftIcon={
+                requirementMode === 'deposit-qris' ? (
+                  <QrCode size={18} weight="bold" aria-hidden="true" />
+                ) : (
+                  <CalendarCheck size={18} weight="bold" aria-hidden="true" />
+                )
+              }
             >
-              {t.reservation.submitButton}
+              {requirementMode === 'deposit-qris'
+                ? `Lanjut Deposit QRIS • ${formatIDR(depositAmount)}`
+                : t.reservation.submitButton}
             </Button>
           </div>
         </form>
@@ -485,7 +778,7 @@ export function ReservationPage() {
                       <DownloadSimple size={15} weight="bold" aria-hidden="true" />
                     }
                     onClick={() => setInspectReservationId(res.id)}
-                    className="w-full"
+                    className="w-full whitespace-nowrap"
                   >
                     {lang === 'en'
                       ? 'View Pass & Download'
@@ -497,6 +790,16 @@ export function ReservationPage() {
           </div>
         </section>
       )}
+
+      <QrisPaymentModal
+        open={depositQrisOpen}
+        onClose={() => setDepositQrisOpen(false)}
+        title="Deposit Reservasi via QRIS (Simulasi)"
+        subtitle={`Deposit ${formatIDR(RESERVATION_DEPOSIT_PER_GUEST)} x ${parsedGuestCount} tamu (100% potongan belanja di bar).`}
+        amount={depositAmount}
+        payerName={guestName}
+        onPaymentComplete={handleDepositComplete}
+      />
 
       <KalaModal
         open={Boolean(inspectedReservation)}
@@ -510,6 +813,12 @@ export function ReservationPage() {
       >
         {inspectedReservation && (
           <div className="space-y-5">
+            <PaymentProofCard
+              paymentStatus={inspectedReservation.paymentStatus}
+              proof={inspectedReservation.paymentProof}
+              linkedOrderCode={inspectedReservation.linkedOrderCode}
+              lang={lang}
+            />
             <ReservationPassPreview
               ref={modalPassRef}
               reservation={inspectedReservation}

@@ -246,14 +246,14 @@ export function QrCameraScanner({ onDetected }: QrCameraScannerProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
         {!isScanning ? (
           <Button
             variant="primary"
             isLoading={isStarting}
             leftIcon={<Camera size={18} weight="bold" aria-hidden="true" />}
             onClick={() => void startCamera()}
-            className="flex-1 sm:flex-none"
+            className="w-full whitespace-nowrap sm:w-auto"
           >
             {t.scan.cameraStart}
           </Button>
@@ -262,7 +262,7 @@ export function QrCameraScanner({ onDetected }: QrCameraScannerProps) {
             variant="outline"
             leftIcon={<StopCircle size={18} weight="bold" aria-hidden="true" />}
             onClick={() => void stopCamera()}
-            className="flex-1 sm:flex-none"
+            className="w-full whitespace-nowrap sm:w-auto"
           >
             {t.scan.cameraStop}
           </Button>
@@ -273,7 +273,7 @@ export function QrCameraScanner({ onDetected }: QrCameraScannerProps) {
           isLoading={isDecodingPhoto}
           leftIcon={<ImageIcon size={18} weight="bold" aria-hidden="true" />}
           onClick={() => galleryInputRef.current?.click()}
-          className="flex-1 sm:flex-none"
+          className="w-full whitespace-nowrap sm:w-auto"
         >
           {lang === 'en' ? 'Upload QR' : 'Unggah QR'}
         </Button>

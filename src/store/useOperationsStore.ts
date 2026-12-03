@@ -10,7 +10,10 @@ import { sortCafeTables } from '@/lib/tables';
 import { createSafeLocalStorage } from '@/store/storageHelper';
 import type {
   CafeTable,
+  PaymentProof,
+  PaymentStatus,
   Reservation,
+  ReservationRequirementMode,
   ReservationStatus,
   TableArea,
   Voucher,
@@ -30,8 +33,14 @@ export interface OperationsState {
     guestCount: number;
     area: TableArea;
     notes?: string;
+    requirementMode?: ReservationRequirementMode;
+    linkedOrderCode?: string;
+    depositAmount?: number;
+    paymentStatus?: PaymentStatus;
+    paymentProof?: PaymentProof;
   }) => Reservation;
   updateReservationStatus: (id: string, status: ReservationStatus) => void;
+  updateReservationPaymentStatus: (id: string, status: PaymentStatus) => void;
   upsertVoucher: (voucher: Voucher) => void;
   deleteVoucher: (id: string) => void;
   resetOperations: () => void;
@@ -72,6 +81,11 @@ export const useOperationsStore = create<OperationsState>()(
           area: input.area,
           notes: input.notes?.trim() || undefined,
           status: 'pending',
+          requirementMode: input.requirementMode ?? 'deposit-qris',
+          linkedOrderCode: input.linkedOrderCode,
+          depositAmount: input.depositAmount ?? 0,
+          paymentStatus: input.paymentStatus ?? 'paid',
+          paymentProof: input.paymentProof,
           createdAt: new Date().toISOString(),
         };
         set((state) => ({
@@ -84,6 +98,13 @@ export const useOperationsStore = create<OperationsState>()(
         set((state) => ({
           reservations: state.reservations.map((r) =>
             r.id === id ? { ...r, status } : r,
+          ),
+        })),
+
+      updateReservationPaymentStatus: (id, paymentStatus) =>
+        set((state) => ({
+          reservations: state.reservations.map((r) =>
+            r.id === id ? { ...r, paymentStatus } : r,
           ),
         })),
 

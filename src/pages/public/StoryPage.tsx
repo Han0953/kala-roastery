@@ -159,10 +159,10 @@ export function StoryPage() {
                 <p>{t.story.part4Body1}</p>
                 <p>{t.story.part4Body2}</p>
               </div>
-              <div className="flex flex-wrap gap-3 pt-3">
+              <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:flex-wrap">
                 <AppLink
                   to="/menu"
-                  className="kala-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
+                  className="kala-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control px-5 py-2.5 text-sm font-medium sm:w-auto"
                 >
                   <span>{t.story.ctaMenu}</span>
                   <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
@@ -171,7 +171,7 @@ export function StoryPage() {
                 </AppLink>
                 <AppLink
                   to="/reservation"
-                  className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
+                  className="kala-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control px-5 py-2.5 text-sm font-medium sm:w-auto"
                 >
                   <CalendarCheck size={17} aria-hidden="true" />
                   <span>{t.story.ctaReservation}</span>

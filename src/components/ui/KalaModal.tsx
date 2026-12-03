@@ -100,7 +100,7 @@ export function KalaModal({
       aria-labelledby={titleId}
       className={cn('kala-dialog', maxWidthClass)}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
         <div className="min-w-0">
           <h2 id={titleId} className="text-xl font-semibold text-ink">
             {title}
@@ -119,12 +119,12 @@ export function KalaModal({
         </button>
       </div>
 
-      <div data-lenis-prevent="" className="kala-no-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+      <div data-lenis-prevent="" className="kala-no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
         {children}
       </div>
 
       {footer && (
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface/65 px-5 py-3.5 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-line bg-surface/65 px-5 py-3.5 sm:px-6">
           {footer}
         </div>
       )}
@@ -165,6 +165,7 @@ export function KalaConfirmModal({
             variant="outline"
             autoFocus={destructive}
             onClick={onClose}
+            className="w-full sm:w-auto"
           >
             {cancelLabel}
           </Button>
@@ -174,6 +175,7 @@ export function KalaConfirmModal({
               onConfirm();
               onClose();
             }}
+            className="w-full sm:w-auto"
           >
             {confirmLabel}
           </Button>

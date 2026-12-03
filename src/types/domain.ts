@@ -61,6 +61,23 @@ export type OrderStatus =
   | 'completed'
   | 'cancelled';
 
+export type PaymentMethod = 'qris';
+
+export type PaymentStatus = 'unpaid' | 'verifying' | 'paid' | 'rejected';
+
+export interface PaymentProof {
+  referenceId: string;
+  verificationHash: string;
+  channel: string;
+  payerName: string;
+  amount: number;
+  paidAt: string;
+  screenshotDataUrl?: string;
+  isSimulated: true;
+}
+
+export type ReservationRequirementMode = 'deposit-qris' | 'linked-order';
+
 export interface SelectedModifier {
   groupId: string;
   optionId: string;
@@ -106,6 +123,9 @@ export interface Order {
   taxAmount: number;
   totalAmount: number;
   status: OrderStatus;
+  paymentMethod?: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  paymentProof?: PaymentProof;
   stockDeducted: boolean;
   stockRestored: boolean;
   createdAt: string;
@@ -140,6 +160,11 @@ export interface Reservation {
   area: TableArea;
   notes?: string;
   status: ReservationStatus;
+  requirementMode?: ReservationRequirementMode;
+  linkedOrderCode?: string;
+  depositAmount?: number;
+  paymentStatus?: PaymentStatus;
+  paymentProof?: PaymentProof;
   createdAt: string;
 }
 

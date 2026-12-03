@@ -100,6 +100,33 @@ export const ReceiptPreview = forwardRef<HTMLDivElement, ReceiptPreviewProps>(
           </div>
         </dl>
 
+        {order.paymentProof && (
+          <dl className="space-y-1 border-b border-dashed border-[#8C7C6B] py-3 text-[11px]">
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#594E46]">Pembayaran</dt>
+              <dd className="font-semibold text-[#1F6644]">
+                {order.paymentStatus === 'rejected'
+                  ? 'DITOLAK KASIR'
+                  : order.paymentStatus === 'verifying'
+                    ? 'CEK KASIR (QRIS)'
+                    : `LUNAS • ${order.paymentProof.channel}`}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#594E46]">Ref QRIS</dt>
+              <dd className="font-medium text-[#1F1A17]">
+                {order.paymentProof.referenceId}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[#594E46]">Hash Keamanan</dt>
+              <dd className="font-semibold text-[#1F1A17]">
+                {order.paymentProof.verificationHash}
+              </dd>
+            </div>
+          </dl>
+        )}
+
         <div className="pt-4 text-center text-[11px] leading-relaxed text-[#594E46]">
           <p>{t.order.receiptFooterNote}</p>
           <p className="mt-1 tracking-[0.06em] uppercase">

@@ -142,6 +142,7 @@ export function QrTableCard({ table, onEdit, onDelete }: QrTableCardProps) {
           size="sm"
           leftIcon={<DownloadSimple size={15} weight="bold" aria-hidden="true" />}
           onClick={handleDownloadCard}
+          className="whitespace-nowrap px-2.5"
         >
           Unduh QR
         </Button>
@@ -150,6 +151,7 @@ export function QrTableCard({ table, onEdit, onDelete }: QrTableCardProps) {
           size="sm"
           leftIcon={<Copy size={15} aria-hidden="true" />}
           onClick={() => void handleCopyLink()}
+          className="whitespace-nowrap px-2.5"
         >
           Salin URL
         </Button>
@@ -158,6 +160,7 @@ export function QrTableCard({ table, onEdit, onDelete }: QrTableCardProps) {
           size="sm"
           leftIcon={<PencilSimple size={15} aria-hidden="true" />}
           onClick={() => onEdit(table)}
+          className="whitespace-nowrap px-2.5"
         >
           Edit
         </Button>
@@ -166,7 +169,7 @@ export function QrTableCard({ table, onEdit, onDelete }: QrTableCardProps) {
           size="sm"
           leftIcon={<Trash size={15} aria-hidden="true" />}
           onClick={() => onDelete(table)}
-          className="text-danger hover:bg-danger-bg"
+          className="whitespace-nowrap px-2.5 text-danger hover:bg-danger-bg"
         >
           Hapus
         </Button>

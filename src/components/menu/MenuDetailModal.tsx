@@ -188,11 +188,16 @@ export function MenuDetailModal({ item, onClose }: MenuDetailModalProps) {
             disabled={isSoldOut}
             leftIcon={<ShoppingBag size={18} weight="bold" aria-hidden="true" />}
             onClick={handleAdd}
-            className="w-full sm:w-auto sm:flex-1"
+            className="w-full whitespace-nowrap sm:w-auto sm:flex-1"
           >
-            {isSoldOut
-              ? t.menu.soldOut
-              : `${t.menu.addToCart} • ${formatIDR(lineTotal)}`}
+            {isSoldOut ? (
+              t.menu.soldOut
+            ) : (
+              <>
+                <span>{t.menu.addToCart}</span>
+                <span className="hidden sm:inline"> • {formatIDR(lineTotal)}</span>
+              </>
+            )}
           </Button>
         </div>
       }

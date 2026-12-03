@@ -1,6 +1,7 @@
 import { Moon, Palette, SidebarSimple, Sun } from '@phosphor-icons/react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useCmsStore } from '@/store/useCmsStore';
+import { AdminNotificationBell } from '@/components/layout/AdminNotificationBell';
 import { KalaSelect } from '@/components/ui/KalaSelect';
 import type { ThemePreset } from '@/types/domain';
 
@@ -26,10 +27,11 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Buka navigasi admin"
-          className="kala-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3 text-sm font-medium text-ink lg:hidden"
+          title="Buka navigasi admin"
+          className="kala-pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink lg:hidden sm:h-11 sm:w-auto sm:gap-2 sm:px-3 sm:text-sm sm:font-medium"
         >
-          <SidebarSimple size={18} weight="bold" aria-hidden="true" />
-          <span>Menu Admin</span>
+          <SidebarSimple size={19} weight="bold" aria-hidden="true" />
+          <span className="hidden whitespace-nowrap sm:inline">Menu Admin</span>
         </button>
 
         <div className="hidden min-w-0 sm:block">
@@ -43,6 +45,8 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
         <span className="tabular-mono hidden rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted md:inline-flex">
           @{adminUsername}
         </span>
+
+        <AdminNotificationBell />
 
         <div className="hidden w-48 sm:block">
           <KalaSelect
@@ -63,7 +67,7 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
             setVisitorTheme(effectiveTheme === 'artisan' ? 'lab' : 'artisan')
           }
           aria-label={`Ganti tema ke ${effectiveTheme === 'artisan' ? 'Modern Lab' : 'Artisan Editorial'}`}
-          className="kala-pressable inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink sm:hidden"
+          className="kala-pressable inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink sm:hidden"
         >
           <Palette size={16} aria-hidden="true" className="text-ink-muted" />
           <span>{effectiveTheme === 'artisan' ? 'Artisan' : 'Lab'}</span>
@@ -77,7 +81,7 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
               ? 'Beralih ke Mode Terang'
               : 'Beralih ke Mode Gelap'
           }
-          className="kala-pressable inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink"
+          className="kala-pressable inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink sm:h-11 sm:w-11"
         >
           {effectiveMode === 'dark' ? (
             <Sun size={18} weight="bold" aria-hidden="true" />

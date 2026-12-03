@@ -10,6 +10,7 @@ import {
   evaluateVoucher,
   validateCartStock,
 } from '@/lib/stock';
+import { createSimulatedPaymentProof } from '@/lib/payment';
 import { createSafeLocalStorage } from '@/store/storageHelper';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useCmsStore } from '@/store/useCmsStore';
@@ -21,6 +22,8 @@ import type {
   OrderItem,
   OrderStatus,
   OrderType,
+  PaymentProof,
+  PaymentStatus,
   SelectedModifier,
 } from '@/types/domain';
 
@@ -51,11 +54,18 @@ export interface OrderState {
   lockTableFromQr: (code: string) => void;
   setPickupTime: (slot: string) => void;
   setVoucherCode: (code: string) => void;
-  placeOrder: (customerName: string) => PlaceOrderResult;
+  placeOrder: (
+    customerName: string,
+    payment?: { proof?: PaymentProof; paymentStatus?: PaymentStatus },
+  ) => PlaceOrderResult;
   updateOrderStatus: (orderId: string, nextStatus: OrderStatus) => {
     updated: boolean;
     restoredStock: boolean;
   };
+  updateOrderPaymentStatus: (
+    orderId: string,
+    nextPaymentStatus: PaymentStatus,
+  ) => void;
   resetOrders: () => void;
 }
 
@@ -172,7 +182,7 @@ export const useOrderStore = create<OrderState>()(
       setPickupTime: (pickupTime) => set({ pickupTime }),
       setVoucherCode: (voucherCode) => set({ voucherCode: voucherCode.toUpperCase() }),
 
-      placeOrder: (customerName) => {
+      placeOrder: (customerName, payment) => {
         const state = get();
         if (state.cart.length === 0) {
           return { ok: false, error: 'Keranjang masih kosong.' };
@@ -220,6 +230,15 @@ export const useOrderStore = create<OrderState>()(
           note: c.note,
         }));
 
+        const resolvedProof =
+          payment?.proof ??
+          createSimulatedPaymentProof({
+            amount: totals.totalAmount,
+            payerName: customerName.trim(),
+            channel: 'QRIS',
+            paidAt: nowIso,
+          });
+
         const order: Order = {
           id: `ord-${Date.now()}`,
           orderCode: generateOrderCode(),
@@ -236,6 +255,9 @@ export const useOrderStore = create<OrderState>()(
           taxAmount: totals.taxAmount,
           totalAmount: totals.totalAmount,
           status: 'pending',
+          paymentMethod: 'qris',
+          paymentStatus: payment?.paymentStatus ?? 'paid',
+          paymentProof: resolvedProof,
           stockDeducted: true,
           stockRestored: false,
           createdAt: nowIso,
@@ -252,6 +274,17 @@ export const useOrderStore = create<OrderState>()(
         }));
 
         return { ok: true, order };
+      },
+
+      updateOrderPaymentStatus: (orderId, nextPaymentStatus) => {
+        const nowIso = new Date().toISOString();
+        set((prev) => ({
+          orders: prev.orders.map((o) =>
+            o.id === orderId
+              ? { ...o, paymentStatus: nextPaymentStatus, updatedAt: nowIso }
+              : o,
+          ),
+        }));
       },
 
       updateOrderStatus: (orderId, nextStatus) => {

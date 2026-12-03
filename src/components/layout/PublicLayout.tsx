@@ -20,7 +20,7 @@ export function PublicLayout() {
         <PublicHeader />
         <main
           id="main-content"
-          className={cn('flex-1 pb-24 sm:pb-0', pathname !== '/' && 'pt-16 sm:pt-20')}
+          className={cn('flex-1', pathname !== '/' && 'pt-16 sm:pt-20')}
         >
           <motion.div
             key={pathname}

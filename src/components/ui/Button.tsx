@@ -23,9 +23,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-[40px] sm:min-h-[38px] px-3.5 text-sm gap-1.5',
-  md: 'min-h-[44px] px-4.5 py-2.5 text-sm font-medium gap-2',
-  lg: 'min-h-[48px] px-6 py-3 text-base font-medium gap-2.5',
+  sm: 'min-h-[40px] sm:min-h-[38px] px-3 py-1.5 text-xs sm:text-sm gap-1.5',
+  md: 'min-h-[44px] px-4 py-2.5 text-sm font-medium gap-2',
+  lg: 'min-h-[48px] px-5 py-3 text-sm sm:text-base font-medium gap-2',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -50,7 +50,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || isLoading}
         className={cn(
-          'inline-flex items-center justify-center rounded-control font-medium tracking-[-0.01em] select-none disabled:opacity-55',
+          'inline-flex items-center justify-center rounded-control text-center font-medium leading-snug tracking-[-0.01em] select-none disabled:opacity-55',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className,
@@ -60,12 +60,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {isLoading ? (
           <span
             aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+            className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
           />
         ) : (
-          leftIcon
+          leftIcon && <span className="inline-flex shrink-0">{leftIcon}</span>
         )}
-        <span>{children}</span>
+        <span className="min-w-0">{children}</span>
         {!isLoading && rightIcon && (
           <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
             {rightIcon}

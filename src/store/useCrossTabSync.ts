@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAdminNotificationStore } from '@/store/useAdminNotificationStore';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { applyThemeToDocument, useCmsStore } from '@/store/useCmsStore';
 import { useOperationsStore } from '@/store/useOperationsStore';
@@ -30,6 +31,8 @@ export function useCrossTabSync(): void {
           const lang = useUiStore.getState().lang;
           document.documentElement.setAttribute('lang', lang);
         });
+      } else if (event.key === 'kala-roastery-admin-notif-v1') {
+        void useAdminNotificationStore.persist.rehydrate();
       }
     };
 

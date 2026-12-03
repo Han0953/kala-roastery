@@ -17,6 +17,7 @@ import { useOrderStore } from '@/store/useOrderStore';
 import { AppLink } from '@/components/ui/AppLink';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { getPaymentStatusMeta } from '@/components/payment/PaymentProofCard';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import type { Order, OrderStatus } from '@/types/domain';
 
@@ -131,9 +132,16 @@ export function CustomerOrdersPage() {
                 ? `Dine-In (${t.order.tableNumber} ${order.tableCode ?? '-'})`
                 : `Takeaway (${order.pickupTime ?? 'ASAP'})`}
             </span>
-            <span className="tabular-mono font-semibold text-ink">
-              {formatIDR(order.totalAmount)}
-            </span>
+            <div className="flex items-center gap-2">
+              {order.paymentProof && (
+                <Badge tone={getPaymentStatusMeta(order.paymentStatus, lang).tone}>
+                  {getPaymentStatusMeta(order.paymentStatus, lang).label}
+                </Badge>
+              )}
+              <span className="tabular-mono font-semibold text-ink">
+                {formatIDR(order.totalAmount)}
+              </span>
+            </div>
           </div>
 
           <p className="text-sm text-ink-muted">
@@ -167,16 +175,19 @@ export function CustomerOrdersPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-line pt-3">
           <span className="tabular-mono text-[11px] text-ink-muted">
             Update {formatDateTimeID(order.updatedAt)}
           </span>
           <AppLink
             to={`/order/${order.orderCode}`}
-            className="kala-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-control px-3.5 py-2 text-xs font-semibold text-ink"
+            className="kala-btn-secondary inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control px-3.5 py-2 text-xs font-semibold text-ink"
           >
             <Receipt size={15} weight="bold" aria-hidden="true" />
-            <span>{t.order.viewDetail}</span>
+            <span className="sm:hidden">
+              {lang === 'en' ? 'Details & Receipt' : 'Detail & Struk'}
+            </span>
+            <span className="hidden sm:inline">{t.order.viewDetail}</span>
             <ArrowRight size={14} weight="bold" aria-hidden="true" />
           </AppLink>
         </div>
@@ -196,16 +207,16 @@ export function CustomerOrdersPage() {
           </h1>
           <p className="text-base text-ink-muted">{t.order.hubSubtitle}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
           <AppLink
             to="/reservation#cek-reservasi"
-            className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 py-2.5 text-sm font-medium text-ink"
+            className="kala-btn-secondary inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 py-2.5 text-sm font-medium text-ink sm:w-auto"
           >
             <span>{lang === 'en' ? 'Check Reservation' : 'Cek Reservasi'}</span>
           </AppLink>
           <AppLink
             to="/menu"
-            className="kala-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
+            className="kala-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control px-5 py-2.5 text-sm font-medium sm:w-auto"
           >
             <span>{t.order.orderMoreCta}</span>
             <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">

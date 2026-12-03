@@ -36,12 +36,13 @@ export function ReceiptActions({ receiptRef, orderCode }: ReceiptActionsProps) {
   };
 
   return (
-    <div className="no-print flex flex-wrap justify-center gap-3">
+    <div className="no-print flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3">
       <Button
         variant="primary"
         isLoading={isExporting}
         leftIcon={<DownloadSimple size={18} weight="bold" aria-hidden="true" />}
         onClick={() => void handleDownloadPng()}
+        className="w-full whitespace-nowrap sm:w-auto"
       >
         {isExporting ? t.order.downloadingPng : t.order.downloadPng}
       </Button>
@@ -49,6 +50,7 @@ export function ReceiptActions({ receiptRef, orderCode }: ReceiptActionsProps) {
         variant="outline"
         leftIcon={<Printer size={18} weight="bold" aria-hidden="true" />}
         onClick={() => window.print()}
+        className="w-full whitespace-nowrap sm:w-auto"
       >
         {t.order.printReceipt}
       </Button>

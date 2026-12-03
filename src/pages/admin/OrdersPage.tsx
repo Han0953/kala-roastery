@@ -11,6 +11,10 @@ import { KalaSelect } from '@/components/ui/KalaSelect';
 import { KalaTabs } from '@/components/ui/KalaTabs';
 import { ReceiptActions } from '@/components/receipt/ReceiptActions';
 import { ReceiptPreview } from '@/components/receipt/ReceiptPreview';
+import {
+  PaymentProofCard,
+  getPaymentStatusMeta,
+} from '@/components/payment/PaymentProofCard';
 import type { Order, OrderStatus } from '@/types/domain';
 
 type StatusFilter = 'all' | OrderStatus;
@@ -25,7 +29,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 
 const NEXT_STATUS_OPTIONS: Array<{ value: Exclude<OrderStatus, 'cancelled'>; label: string }> = [
   { value: 'pending', label: 'Menunggu' },
-  { value: 'preparing', label: 'Diproses Barista' },
+  { value: 'preparing', label: 'Diproses' },
   { value: 'ready', label: 'Siap Diambil' },
   { value: 'completed', label: 'Selesai' },
 ];
@@ -33,13 +37,20 @@ const NEXT_STATUS_OPTIONS: Array<{ value: Exclude<OrderStatus, 'cancelled'>; lab
 export function OrdersPage() {
   const orders = useOrderStore((s) => s.orders);
   const updateOrderStatus = useOrderStore((s) => s.updateOrderStatus);
+  const updateOrderPaymentStatus = useOrderStore(
+    (s) => s.updateOrderPaymentStatus,
+  );
   const pushToast = useUiStore((s) => s.pushToast);
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
-  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+
+  const receiptOrder = receiptOrderId
+    ? orders.find((o) => o.id === receiptOrderId) ?? null
+    : null;
 
   const tabItems = useMemo(
     () => [
@@ -140,20 +151,24 @@ export function OrdersPage() {
     },
     {
       key: 'total',
-      header: 'Total (IDR)',
+      header: 'Total & QRIS',
       align: 'right',
-      render: (row) => (
-        <div>
-          <p className="tabular-mono font-semibold text-ink">
-            {formatIDR(row.totalAmount)}
-          </p>
-          {row.voucherCode && (
-            <p className="tabular-mono text-[11px] text-success">
-              {row.voucherCode}
+      render: (row) => {
+        const payMeta = getPaymentStatusMeta(row.paymentStatus, 'id');
+        return (
+          <div className="flex flex-col items-end gap-1">
+            <p className="tabular-mono font-semibold text-ink">
+              {formatIDR(row.totalAmount)}
             </p>
-          )}
-        </div>
-      ),
+            <Badge tone={payMeta.tone}>{payMeta.label}</Badge>
+            {row.voucherCode && (
+              <p className="tabular-mono text-[11px] text-success">
+                {row.voucherCode}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'status',
@@ -188,9 +203,10 @@ export function OrdersPage() {
             variant="outline"
             size="sm"
             leftIcon={<Receipt size={15} aria-hidden="true" />}
-            onClick={() => setReceiptOrder(row)}
+            onClick={() => setReceiptOrderId(row.id)}
+            className="whitespace-nowrap"
           >
-            Struk
+            Struk &amp; Bukti
           </Button>
           {row.status !== 'cancelled' && (
             <Button
@@ -269,12 +285,33 @@ export function OrdersPage() {
 
       <KalaModal
         open={Boolean(receiptOrder)}
-        onClose={() => setReceiptOrder(null)}
-        title={receiptOrder ? `Struk ${receiptOrder.orderCode}` : ''}
+        onClose={() => setReceiptOrderId(null)}
+        title={receiptOrder ? `Struk & Bukti Bayar ${receiptOrder.orderCode}` : ''}
         closeLabel="Tutup pratinjau struk"
       >
         {receiptOrder && (
           <div className="space-y-5">
+            <PaymentProofCard
+              paymentStatus={receiptOrder.paymentStatus}
+              proof={receiptOrder.paymentProof}
+              lang="id"
+              adminControls={{
+                onVerifyPaid: () => {
+                  updateOrderPaymentStatus(receiptOrder.id, 'paid');
+                  pushToast({
+                    tone: 'success',
+                    title: `Pembayaran ${receiptOrder.orderCode} diverifikasi sah`,
+                  });
+                },
+                onReject: () => {
+                  updateOrderPaymentStatus(receiptOrder.id, 'rejected');
+                  pushToast({
+                    tone: 'warning',
+                    title: `Pembayaran ${receiptOrder.orderCode} ditandai mencurigakan`,
+                  });
+                },
+              }}
+            />
             <ReceiptPreview ref={receiptRef} order={receiptOrder} />
             <ReceiptActions
               receiptRef={receiptRef}
@@ -298,7 +335,7 @@ export function OrdersPage() {
             ? `Pesanan ${cancelTarget.orderCode} atas nama ${cancelTarget.customerName} akan dibatalkan permanen dan seluruh kuantitas stok item akan dikembalikan otomatis ke katalog.`
             : ''
         }
-        confirmLabel="Ya, Batalkan & Kembalikan Stok"
+        confirmLabel="Batalkan Pesanan"
         cancelLabel="Kembali"
         destructive
       />
