@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   Eye,
   EyeSlash,
-  Key,
-  WarningCircle,
+  LockKey,
+  User,
 } from '@phosphor-icons/react';
-import { getConfiguredAdminKey, useAuthStore } from '@/store/useAuthStore';
+import {
+  getConfiguredAdminCredentials,
+  useAuthStore,
+} from '@/store/useAuthStore';
 import { useCmsStore } from '@/store/useCmsStore';
 import { AppLink } from '@/components/ui/AppLink';
 import { Button } from '@/components/ui/Button';
@@ -16,12 +20,15 @@ export function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const loginWithKey = useAuthStore((s) => s.loginWithKey);
+  const login = useAuthStore((s) => s.login);
   const cms = useCmsStore((s) => s.cms);
 
-  const [accessKey, setAccessKey] = useState('');
-  const [showKey, setShowKey] = useState(false);
+  const demoCreds = getConfiguredAdminCredentials();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   if (isAuthenticated) {
     const dest =
@@ -29,13 +36,10 @@ export function AdminLoginPage() {
     return <Navigate to={dest} replace />;
   }
 
-  const configuredKey = getConfiguredAdminKey();
-  const isEnvMissing = configuredKey.length === 0;
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    const result = loginWithKey(accessKey);
+    const result = login({ username, password });
     if (result.ok) {
       const dest =
         (location.state as { from?: string } | null)?.from ?? '/admin';
@@ -43,29 +47,45 @@ export function AdminLoginPage() {
       return;
     }
 
-    if (result.reason === 'env-missing') {
-      setErrorMsg(
-        'VITE_ADMIN_ACCESS_KEY belum diatur di environment. Tambahkan key tersebut di file .env lokal atau Project Settings Vercel.',
-      );
-      return;
-    }
     if (result.reason === 'cooldown') {
       setErrorMsg(
         `Terlalu banyak percobaan gagal. Tunggu ${result.retryAfterSeconds ?? 2} detik lalu coba lagi.`,
       );
       return;
     }
-    setErrorMsg('Access Key tidak cocok. Periksa kembali nilai VITE_ADMIN_ACCESS_KEY Anda.');
+    setErrorMsg('Username atau password tidak cocok. Periksa kembali kredensial admin Anda.');
+  };
+
+  const handleFillDemo = () => {
+    setUsername(demoCreds.username);
+    setPassword(demoCreds.password);
+    setErrorMsg(null);
   };
 
   return (
     <div className="flex min-h-[100svh] items-center justify-center bg-canvas px-4 py-12 text-ink">
-      <div className="w-full max-w-md space-y-6 rounded-card border border-line bg-elevated p-6 sm:p-8">
+      <motion.div
+        initial={
+          prefersReducedMotion
+            ? { opacity: 0 }
+            : { opacity: 0, transform: 'translateY(14px) scale(0.985)' }
+        }
+        animate={
+          prefersReducedMotion
+            ? { opacity: 1 }
+            : { opacity: 1, transform: 'translateY(0px) scale(1)' }
+        }
+        transition={{
+          duration: prefersReducedMotion ? 0.16 : 0.36,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="w-full max-w-md space-y-6 rounded-card border border-line bg-elevated p-6 sm:p-8"
+      >
         <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex items-center gap-2.5">
-            <img src="/favicon.svg" alt="" width={32} height={32} className="h-8 w-8" />
-            <div>
-              <h1 className="font-display text-xl font-semibold text-ink">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img src="/favicon.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-xl font-semibold text-ink">
                 {cms.brandName}
               </h1>
               <p className="tabular-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
@@ -75,61 +95,71 @@ export function AdminLoginPage() {
           </div>
           <AppLink
             to="/"
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-muted hover:text-ink"
           >
             <ArrowLeft size={14} aria-hidden="true" />
-            <span>Storefront</span>
+            <span>Kembali ke Beranda</span>
           </AppLink>
         </div>
 
-        {isEnvMissing && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-control border border-warning/40 bg-warning-bg p-3.5 text-xs leading-relaxed text-ink"
-          >
-            <WarningCircle
-              size={18}
-              weight="bold"
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 text-warning"
-            />
-            <div>
-              <p className="font-semibold">Konfigurasi Environment Diperlukan</p>
-              <p className="mt-1 text-ink-muted">
-                Set variabel <code className="tabular-mono font-semibold">VITE_ADMIN_ACCESS_KEY</code> di file <code className="tabular-mono">.env</code> (contoh: <code className="tabular-mono">kala-admin-demo-2026</code>) lalu muat ulang server dev.
-              </p>
-            </div>
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="admin-access-key" className="text-sm font-medium text-ink">
-              Environment Access Key
+            <label htmlFor="admin-username" className="text-sm font-medium text-ink">
+              Username Admin
             </label>
             <div className="relative">
-              <Key
+              <User
                 size={17}
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
               />
               <input
-                id="admin-access-key"
-                type={showKey ? 'text' : 'password'}
-                value={accessKey}
-                onChange={(e) => setAccessKey(e.target.value)}
-                disabled={isEnvMissing}
-                placeholder="Masukkan VITE_ADMIN_ACCESS_KEY"
+                id="admin-username"
+                name="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                autoComplete="username"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                enterKeyHint="next"
+                required
+                className="min-h-[44px] w-full rounded-control border border-line-strong bg-surface/60 py-2 pr-3.5 pl-10 text-base text-ink focus:border-accent sm:text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="admin-password" className="text-sm font-medium text-ink">
+              Password
+            </label>
+            <div className="relative">
+              <LockKey
+                size={17}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+              />
+              <input
+                id="admin-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan password admin"
                 autoComplete="current-password"
-                className="tabular-mono min-h-[44px] w-full rounded-control border border-line-strong bg-surface/60 py-2 pr-12 pl-10 text-sm text-ink focus:border-accent disabled:opacity-50"
+                enterKeyHint="done"
+                required
+                className="tabular-mono min-h-[44px] w-full rounded-control border border-line-strong bg-surface/60 py-2 pr-12 pl-10 text-base text-ink focus:border-accent sm:text-sm"
               />
               <button
                 type="button"
-                onClick={() => setShowKey((s) => !s)}
-                aria-label={showKey ? 'Sembunyikan kunci' : 'Tampilkan kunci'}
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                 className="absolute top-1/2 right-1.5 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-badge text-ink-muted hover:text-ink"
               >
-                {showKey ? (
+                {showPassword ? (
                   <EyeSlash size={17} aria-hidden="true" />
                 ) : (
                   <Eye size={17} aria-hidden="true" />
@@ -148,17 +178,30 @@ export function AdminLoginPage() {
             type="submit"
             variant="primary"
             size="lg"
-            disabled={isEnvMissing || accessKey.trim().length === 0}
+            disabled={username.trim().length === 0 || password.trim().length === 0}
             className="w-full"
           >
             Masuk ke Panel Admin
           </Button>
         </form>
 
-        <p className="text-xs leading-relaxed text-ink-muted">
-          Mode Demo Template: sesi tersimpan sementara di peramban (<code className="tabular-mono">sessionStorage</code>) menggunakan kunci env <code className="tabular-mono">VITE_ADMIN_ACCESS_KEY</code>.
-        </p>
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-surface/65 p-3.5 text-xs">
+          <div className="space-y-0.5 text-ink-muted">
+            <p className="font-semibold text-ink">Kredensial Demo Lokal</p>
+            <p className="tabular-mono">
+              {demoCreds.username} / {demoCreds.password}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleFillDemo}
+          >
+            Isi Kredensial Demo
+          </Button>
+        </div>
+      </motion.div>
     </div>
   );
 }

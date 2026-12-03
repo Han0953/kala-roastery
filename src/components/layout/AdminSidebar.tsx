@@ -1,13 +1,13 @@
 import { useLocation } from 'react-router';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowSquareOut,
   CalendarCheck,
-  CaretLeft,
-  CaretRight,
   Coffee,
   Gauge,
   QrCode,
   Receipt,
+  SidebarSimple,
   SignOut,
   Sliders,
   Ticket,
@@ -74,54 +74,79 @@ export function AdminSidebar({
   const cms = useCmsStore((s) => s.cms);
   const logout = useAuthStore((s) => s.logout);
   const navItems = useAdminNavItems();
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <aside
       aria-label="Navigasi Panel Admin"
-      className={cn(
-        'no-print sticky top-0 hidden h-[100svh] shrink-0 flex-col justify-between border-r border-line bg-surface transition-[width] duration-200 ease-[var(--ease-out)] lg:flex',
-        collapsed ? 'w-[76px]' : 'w-64',
-      )}
+      style={{
+        width: collapsed ? 72 : 256,
+        transition: 'width 240ms cubic-bezier(0.4, 0, 0.2, 1)',
+      }}
+      className="no-print fixed inset-y-0 left-0 z-40 hidden h-[100dvh] flex-col justify-between overflow-hidden border-r border-line bg-surface lg:flex"
     >
-      <div className="flex flex-col gap-4 p-3">
-        <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
-          <AppLink
-            to="/admin"
-            className="flex min-w-0 items-center gap-2.5 px-1 py-1"
-          >
-            <img
-              src="/favicon.svg"
-              alt=""
-              width={28}
-              height={28}
-              className="h-7 w-7 shrink-0"
-            />
-            {!collapsed && (
-              <div className="min-w-0">
-                <p className="truncate font-display text-sm font-semibold text-ink">
-                  {cms.brandName}
-                </p>
-                <p className="tabular-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                  Admin Panel
-                </p>
-              </div>
-            )}
-          </AppLink>
+      <div className="flex flex-col gap-4 px-3 py-3">
+        <div className="flex h-12 items-center justify-between border-b border-line pb-3">
+          {collapsed ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-expanded={false}
+              aria-label="Buka sidebar"
+              title="Buka sidebar"
+              className="kala-pressable group relative flex h-10 w-12 shrink-0 items-center justify-center rounded-control border border-transparent hover:border-line-strong hover:bg-elevated focus-visible:border-accent"
+            >
+              <img
+                src="/favicon.svg"
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+              />
+              <SidebarSimple
+                size={20}
+                weight="bold"
+                aria-hidden="true"
+                className="absolute text-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              />
+            </button>
+          ) : (
+            <>
+              <AppLink
+                to="/admin"
+                className="flex min-w-0 flex-1 items-center overflow-hidden rounded-control py-1"
+              >
+                <span className="flex w-12 shrink-0 items-center justify-center">
+                  <img
+                    src="/favicon.svg"
+                    alt=""
+                    width={28}
+                    height={28}
+                    className="h-7 w-7 shrink-0"
+                  />
+                </span>
+                <div className="min-w-0 pr-2">
+                  <p className="truncate whitespace-nowrap font-display text-sm font-semibold text-ink">
+                    {cms.brandName}
+                  </p>
+                  <p className="tabular-mono truncate whitespace-nowrap text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                    Admin Panel
+                  </p>
+                </div>
+              </AppLink>
 
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            title={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            className="kala-pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line bg-elevated text-ink hover:border-line-strong"
-          >
-            {collapsed ? (
-              <CaretRight size={16} weight="bold" aria-hidden="true" />
-            ) : (
-              <CaretLeft size={16} weight="bold" aria-hidden="true" />
-            )}
-          </button>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-expanded={true}
+                aria-label="Tutup sidebar"
+                title="Tutup sidebar"
+                className="kala-pressable inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-line bg-elevated text-ink hover:border-accent"
+              >
+                <SidebarSimple size={18} weight="bold" aria-hidden="true" />
+              </button>
+            </>
+          )}
         </div>
 
         <nav className="flex flex-col gap-1">
@@ -138,78 +163,112 @@ export function AdminSidebar({
                 aria-current={isActive ? 'page' : undefined}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  'relative flex min-h-[44px] items-center justify-between gap-2.5 rounded-control border px-3 py-2 text-sm font-medium transition-colors',
+                  'relative flex h-11 items-center overflow-hidden rounded-control text-sm font-medium transition-colors duration-150',
                   isActive
-                    ? 'border-accent bg-accent text-accent-ink'
-                    : 'border-transparent text-ink hover:bg-elevated',
-                  collapsed && 'justify-center px-0',
+                    ? 'text-accent-ink'
+                    : 'text-ink hover:bg-elevated',
                 )}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                {isActive && (
+                  <motion.span
+                    layoutId="admin-active-nav"
+                    aria-hidden="true"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.12 }
+                        : {
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 38,
+                            bounce: 0,
+                          }
+                    }
+                    className="absolute inset-0 rounded-control bg-accent"
+                  />
+                )}
+
+                <span className="relative z-10 flex w-12 shrink-0 items-center justify-center">
                   <Icon
                     size={19}
                     weight={isActive ? 'fill' : 'regular'}
                     aria-hidden="true"
-                    className="shrink-0"
                   />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {collapsed &&
+                    typeof item.badgeCount === 'number' &&
+                    item.badgeCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-warning"
+                      />
+                    )}
                 </span>
 
-                {!collapsed &&
-                  typeof item.badgeCount === 'number' &&
-                  item.badgeCount > 0 && (
-                    <span
-                      className={cn(
-                        'tabular-mono inline-flex h-5 min-w-5 items-center justify-center rounded-badge px-1.5 text-[11px] font-bold',
-                        isActive
-                          ? 'bg-accent-ink text-accent'
-                          : item.badgeTone === 'warning'
-                            ? 'bg-warning-bg text-warning'
-                            : 'bg-accent-soft text-accent',
-                      )}
-                    >
-                      {item.badgeCount}
-                    </span>
+                <span
+                  className={cn(
+                    'relative z-10 flex-1 truncate whitespace-nowrap pr-2 transition-opacity duration-150',
+                    collapsed ? 'pointer-events-none opacity-0' : 'opacity-100',
                   )}
+                >
+                  {item.label}
+                </span>
 
-                {collapsed &&
-                  typeof item.badgeCount === 'number' &&
-                  item.badgeCount > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-2 right-2 h-2 w-2 rounded-full bg-warning"
-                    />
-                  )}
+                {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+                  <span
+                    className={cn(
+                      'tabular-mono relative z-10 mr-2.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-badge px-1.5 text-[11px] font-bold transition-opacity duration-150',
+                      collapsed && 'pointer-events-none opacity-0',
+                      isActive
+                        ? 'bg-accent-ink text-accent'
+                        : item.badgeTone === 'warning'
+                          ? 'bg-warning-bg text-warning'
+                          : 'bg-accent-soft text-accent',
+                    )}
+                  >
+                    {item.badgeCount}
+                  </span>
+                )}
               </AppLink>
             );
           })}
         </nav>
       </div>
 
-      <div className="space-y-2 border-t border-line p-3">
+      <div className="space-y-2 border-t border-line px-3 py-3">
         <AppLink
           to="/"
           title={collapsed ? 'Lihat Storefront' : undefined}
-          className={cn(
-            'flex min-h-[44px] items-center gap-2.5 rounded-control border border-line-strong bg-elevated px-3 py-2 text-sm font-medium text-ink hover:border-accent',
-            collapsed && 'justify-center px-0',
-          )}
+          className="flex h-11 items-center overflow-hidden rounded-control border border-line-strong bg-elevated text-sm font-medium text-ink transition-colors hover:border-accent"
         >
-          <ArrowSquareOut size={18} aria-hidden="true" className="shrink-0" />
-          {!collapsed && <span>Lihat Storefront</span>}
+          <span className="flex w-12 shrink-0 items-center justify-center">
+            <ArrowSquareOut size={18} aria-hidden="true" />
+          </span>
+          <span
+            className={cn(
+              'truncate whitespace-nowrap pr-3 transition-opacity duration-150',
+              collapsed ? 'pointer-events-none opacity-0' : 'opacity-100',
+            )}
+          >
+            Lihat Storefront
+          </span>
         </AppLink>
 
         <button
           type="button"
           onClick={logout}
           title={collapsed ? 'Keluar Admin' : undefined}
-          className={cn(
-            'kala-pressable flex min-h-[44px] w-full items-center gap-2.5 rounded-control border border-transparent px-3 py-2 text-sm font-medium text-danger hover:bg-danger-bg',
-            collapsed && 'justify-center px-0',
-          )}
+          className="kala-pressable flex h-11 w-full items-center overflow-hidden rounded-control border border-transparent text-sm font-medium text-danger transition-colors hover:bg-danger-bg"
         >
-          <SignOut size={18} aria-hidden="true" className="shrink-0" />
-          {!collapsed && <span>Keluar</span>}
+          <span className="flex w-12 shrink-0 items-center justify-center">
+            <SignOut size={18} aria-hidden="true" />
+          </span>
+          <span
+            className={cn(
+              'truncate whitespace-nowrap pr-3 transition-opacity duration-150',
+              collapsed ? 'pointer-events-none opacity-0' : 'opacity-100',
+            )}
+          >
+            Keluar
+          </span>
         </button>
       </div>
     </aside>

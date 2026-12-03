@@ -17,7 +17,7 @@ export interface UiState {
 
 export const useUiStore = create<UiState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       lang: 'id',
       isCartOpen: false,
       isMobileMenuOpen: false,
@@ -38,11 +38,6 @@ export const useUiStore = create<UiState>()(
         set((state) => ({
           toasts: [...state.toasts.slice(-3), { ...toast, id }],
         }));
-        if (typeof window !== 'undefined') {
-          window.setTimeout(() => {
-            get().dismissToast(id);
-          }, 4200);
-        }
       },
 
       dismissToast: (id) =>

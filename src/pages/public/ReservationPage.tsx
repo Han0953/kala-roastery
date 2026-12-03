@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { CalendarCheck, Check, CheckCircle } from '@phosphor-icons/react';
+import { ArrowRight, CalendarCheck, Check, CheckCircle } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 import { reservationSchema } from '@/lib/validation';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useOperationsStore } from '@/store/useOperationsStore';
 import { useUiStore } from '@/store/useUiStore';
+import { AppLink } from '@/components/ui/AppLink';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Input';
+import { KalaDatePicker } from '@/components/ui/KalaDatePicker';
 import { KalaSelect } from '@/components/ui/KalaSelect';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import type { Reservation, TableArea } from '@/types/domain';
 
 const TIME_SLOTS = [
@@ -33,7 +37,8 @@ function getTodayDateString(): string {
 }
 
 export function ReservationPage() {
-  const { t } = useTranslation();
+  const { lang, t } = useTranslation();
+  const reservations = useOperationsStore((s) => s.reservations);
   const createReservation = useOperationsStore((s) => s.createReservation);
   const pushToast = useUiStore((s) => s.pushToast);
 
@@ -150,17 +155,26 @@ export function ReservationPage() {
             </div>
           </dl>
 
-          <Button
-            variant="primary"
-            onClick={() => {
-              setConfirmed(null);
-              setGuestName('');
-              setGuestContact('');
-              setNotes('');
-            }}
-          >
-            {t.reservation.makeAnother}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirmed(null);
+                setGuestName('');
+                setGuestContact('');
+                setNotes('');
+              }}
+            >
+              {t.reservation.makeAnother}
+            </Button>
+            <AppLink
+              to="/menu"
+              className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 py-2 text-sm font-medium text-ink"
+            >
+              <span>{t.nav.menu}</span>
+              <ArrowRight size={15} weight="bold" aria-hidden="true" />
+            </AppLink>
+          </div>
         </div>
       </div>
     );
@@ -168,29 +182,30 @@ export function ReservationPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 max-w-2xl space-y-2.5">
+      <ScrollReveal immediate className="mb-8 max-w-2xl space-y-2.5">
         <h1
-          style={{ fontSize: 'var(--text-section)' }}
+          style={{ fontSize: 'var(--text-page-title)' }}
           className="font-display font-medium leading-[1.1] tracking-[-0.02em] text-ink"
         >
           {t.reservation.title}
         </h1>
         <p className="text-base text-ink-muted">{t.reservation.subtitle}</p>
-      </div>
+      </ScrollReveal>
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="space-y-8 rounded-card border border-line bg-elevated p-5 sm:p-8"
-      >
+      <ScrollReveal immediate delay={0.08}>
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-8 rounded-card border border-line bg-elevated p-5 sm:p-8"
+        >
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input
-            type="date"
+          <KalaDatePicker
             label={t.reservation.dateLabel}
             min={todayStr}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
             error={errors.date}
+            lang={lang}
           />
 
           <KalaSelect
@@ -244,7 +259,7 @@ export function ReservationPage() {
                       : 'border-line-strong bg-surface/60 hover:border-ink',
                   )}
                 >
-                  <div className="aspect-[4/3] w-full overflow-hidden border-b border-line">
+                  <div className="aspect-[16/10] w-full overflow-hidden border-b border-line sm:aspect-[4/3]">
                     <img
                       src={opt.img}
                       alt={opt.title}
@@ -278,6 +293,9 @@ export function ReservationPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
+            id="reservation-guest-name"
+            name="guestName"
+            autoComplete="name"
             label={t.reservation.guestNameLabel}
             placeholder={t.reservation.guestNamePlaceholder}
             value={guestName}
@@ -286,6 +304,10 @@ export function ReservationPage() {
             maxLength={60}
           />
           <Input
+            id="reservation-guest-contact"
+            name="guestContact"
+            inputMode="tel"
+            autoComplete="tel"
             label={t.reservation.guestContactLabel}
             placeholder={t.reservation.guestContactPlaceholder}
             value={guestContact}
@@ -308,12 +330,55 @@ export function ReservationPage() {
             type="submit"
             variant="primary"
             size="lg"
+            className="w-full sm:w-auto"
             leftIcon={<CalendarCheck size={18} weight="bold" aria-hidden="true" />}
           >
             {t.reservation.submitButton}
           </Button>
         </div>
-      </form>
+        </form>
+      </ScrollReveal>
+
+      {reservations.length > 0 && (
+        <section className="mt-10 space-y-4">
+          <h2 className="font-display text-xl font-medium text-ink">
+            {t.reservation.myReservationsTitle}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {reservations.slice(0, 4).map((res) => (
+              <div
+                key={res.id}
+                className="flex flex-col justify-between gap-3 rounded-card border border-line bg-elevated p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="tabular-mono text-sm font-bold text-ink">
+                      {res.bookingCode}
+                    </p>
+                    <p className="text-xs text-ink-muted">{res.guestName}</p>
+                  </div>
+                  <Badge
+                    tone={
+                      res.status === 'cancelled'
+                        ? 'danger'
+                        : res.status === 'confirmed' || res.status === 'completed'
+                          ? 'success'
+                          : 'warning'
+                    }
+                  >
+                    {res.status}
+                  </Badge>
+                </div>
+                <p className="tabular-mono text-xs text-ink-muted">
+                  {res.date} • {res.timeSlot} WIB •{' '}
+                  {res.area === 'indoor' ? 'Indoor' : 'Outdoor'} ({res.guestCount}{' '}
+                  {lang === 'en' ? 'guests' : 'tamu'})
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

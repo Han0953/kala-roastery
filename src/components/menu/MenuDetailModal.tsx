@@ -131,13 +131,16 @@ export function MenuDetailModal({ item, onClose }: MenuDetailModalProps) {
       return;
     }
 
+    onClose();
     pushToast({
       tone: 'success',
-      title: `${item.name} (${quantity}x)`,
-      description: formatIDR(lineTotal),
+      title: t.menu.addedToastTitle,
+      description: `${item.name} (${quantity}x) • ${formatIDR(lineTotal)}`,
+      action: {
+        label: t.menu.viewCartAction,
+        onClick: () => setCartOpen(true),
+      },
     });
-    onClose();
-    setCartOpen(true);
   };
 
   return (
@@ -148,31 +151,36 @@ export function MenuDetailModal({ item, onClose }: MenuDetailModalProps) {
       subtitle={`${item.sku} • ${formatIDR(item.price)}`}
       closeLabel={t.menu.closeModal}
       footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="Kurangi jumlah"
-              disabled={quantity <= 1 || isSoldOut}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="kala-pressable inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-elevated text-ink disabled:opacity-40"
-            >
-              <Minus size={16} weight="bold" aria-hidden="true" />
-            </button>
-            <span className="tabular-mono w-9 text-center text-base font-semibold text-ink">
-              {isSoldOut ? 0 : quantity}
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-2 sm:justify-start">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Kurangi jumlah"
+                disabled={quantity <= 1 || isSoldOut}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="kala-pressable inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-elevated text-ink disabled:opacity-40"
+              >
+                <Minus size={16} weight="bold" aria-hidden="true" />
+              </button>
+              <span className="tabular-mono w-9 text-center text-base font-semibold text-ink">
+                {isSoldOut ? 0 : quantity}
+              </span>
+              <button
+                type="button"
+                aria-label="Tambah jumlah"
+                disabled={quantity >= remainingForUser || isSoldOut}
+                onClick={() =>
+                  setQuantity((q) => Math.min(remainingForUser, q + 1))
+                }
+                className="kala-pressable inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-elevated text-ink disabled:opacity-40"
+              >
+                <Plus size={16} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+            <span className="tabular-mono text-sm font-semibold text-ink sm:hidden">
+              {isSoldOut ? t.menu.soldOut : formatIDR(lineTotal)}
             </span>
-            <button
-              type="button"
-              aria-label="Tambah jumlah"
-              disabled={quantity >= remainingForUser || isSoldOut}
-              onClick={() =>
-                setQuantity((q) => Math.min(remainingForUser, q + 1))
-              }
-              className="kala-pressable inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-elevated text-ink disabled:opacity-40"
-            >
-              <Plus size={16} weight="bold" aria-hidden="true" />
-            </button>
           </div>
 
           <Button
@@ -180,7 +188,7 @@ export function MenuDetailModal({ item, onClose }: MenuDetailModalProps) {
             disabled={isSoldOut}
             leftIcon={<ShoppingBag size={18} weight="bold" aria-hidden="true" />}
             onClick={handleAdd}
-            className="flex-1 sm:flex-none"
+            className="w-full sm:w-auto sm:flex-1"
           >
             {isSoldOut
               ? t.menu.soldOut
@@ -191,7 +199,7 @@ export function MenuDetailModal({ item, onClose }: MenuDetailModalProps) {
     >
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-12">
-          <div className="aspect-[4/5] overflow-hidden rounded-card border border-line bg-surface sm:col-span-5">
+          <div className="aspect-[16/10] overflow-hidden rounded-card border border-line bg-surface sm:col-span-5 sm:aspect-[4/5]">
             <img
               src={item.image}
               alt={item.name}

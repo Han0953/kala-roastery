@@ -13,16 +13,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-accent text-accent-ink border border-transparent hover:bg-accent-hover',
-  secondary:
-    'bg-surface text-ink border border-line-strong hover:bg-elevated',
-  outline:
-    'bg-transparent text-ink border border-line-strong hover:bg-surface',
+  primary: 'kala-btn-primary',
+  secondary: 'kala-btn-secondary',
+  outline: 'kala-btn-secondary bg-transparent',
   ghost:
-    'bg-transparent text-ink border border-transparent hover:bg-surface',
+    'kala-pressable bg-transparent text-ink border border-transparent hover:bg-surface',
   danger:
-    'bg-danger text-white border border-transparent hover:opacity-90',
+    'kala-pressable bg-danger text-white border border-transparent hover:opacity-90',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -53,7 +50,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || isLoading}
         className={cn(
-          'kala-pressable inline-flex items-center justify-center rounded-control font-medium tracking-[-0.01em] select-none disabled:opacity-55',
+          'inline-flex items-center justify-center rounded-control font-medium tracking-[-0.01em] select-none disabled:opacity-55',
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className,
@@ -69,7 +66,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           leftIcon
         )}
         <span>{children}</span>
-        {!isLoading && rightIcon}
+        {!isLoading && rightIcon && (
+          <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+            {rightIcon}
+          </span>
+        )}
       </button>
     );
   },

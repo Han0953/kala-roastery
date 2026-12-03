@@ -1,11 +1,14 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { CaretDown, Check } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 
@@ -26,8 +29,18 @@ export interface KalaSelectProps {
   error?: string;
   disabled?: boolean;
   className?: string;
+  triggerClassName?: string;
   id?: string;
   ariaLabel?: string;
+}
+
+interface FloatingPos {
+  left: number;
+  width: number;
+  maxHeight: number;
+  placeAbove: boolean;
+  top?: number;
+  bottom?: number;
 }
 
 export function KalaSelect({
@@ -40,6 +53,7 @@ export function KalaSelect({
   error,
   disabled = false,
   className,
+  triggerClassName,
   id,
   ariaLabel,
 }: KalaSelectProps) {
@@ -51,7 +65,13 @@ export function KalaSelect({
   const listRef = useRef<HTMLUListElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
-  const [openAbove, setOpenAbove] = useState(false);
+  const [floatingPos, setFloatingPos] = useState<FloatingPos>({
+    left: 12,
+    width: 200,
+    maxHeight: 240,
+    placeAbove: false,
+    top: 64,
+  });
   const [activeIndex, setActiveIndex] = useState(() => {
     const idx = options.findIndex((o) => o.value === value);
     return idx >= 0 ? idx : 0;
@@ -59,33 +79,76 @@ export function KalaSelect({
 
   const selectedOption = options.find((o) => o.value === value);
 
-  const updateDirection = () => {
+  const updatePosition = useCallback(() => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const menuWidth = Math.min(Math.max(rect.width, 196), viewportW - 24);
+    const left = Math.min(
+      Math.max(12, rect.left),
+      Math.max(12, viewportW - menuWidth - 12),
+    );
+    const spaceBelow = viewportH - rect.bottom;
     const spaceAbove = rect.top;
-    setOpenAbove(spaceBelow < 240 && spaceAbove > spaceBelow);
-  };
+    const placeAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const availableHeight = placeAbove ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(120, Math.min(264, availableHeight - 16));
+
+    setFloatingPos({
+      left,
+      width: menuWidth,
+      maxHeight,
+      placeAbove,
+      top: placeAbove ? undefined : rect.bottom + 6,
+      bottom: placeAbove ? viewportH - rect.top + 6 : undefined,
+    });
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
 
+    updatePosition();
+
     const handleOutsideClick = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+      const inContainer = containerRef.current?.contains(target) ?? false;
+      const inList = listRef.current?.contains(target) ?? false;
+      if (!inContainer && !inList) {
         setIsOpen(false);
       }
     };
 
+    const handleScroll = (event: Event) => {
+      if (
+        listRef.current &&
+        event.target instanceof Node &&
+        listRef.current.contains(event.target)
+      ) {
+        return;
+      }
+      updatePosition();
+    };
+
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [isOpen]);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
+  }, [isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const activeEl = document.getElementById(`${listboxId}-opt-${activeIndex}`);
+    activeEl?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, activeIndex, listboxId]);
 
   const openMenu = () => {
     if (disabled) return;
-    updateDirection();
+    updatePosition();
     const selectedIdx = options.findIndex((o) => o.value === value);
     setActiveIndex(selectedIdx >= 0 ? selectedIdx : 0);
     setIsOpen(true);
@@ -103,7 +166,12 @@ export function KalaSelect({
 
   const handleTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+    if (
+      e.key === 'ArrowDown' ||
+      e.key === 'ArrowUp' ||
+      e.key === 'Enter' ||
+      e.key === ' '
+    ) {
       e.preventDefault();
       openMenu();
     }
@@ -125,8 +193,9 @@ export function KalaSelect({
 
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((prev) =>
-        (prev - 1 + Math.max(1, options.length)) % Math.max(1, options.length),
+      setActiveIndex(
+        (prev) =>
+          (prev - 1 + Math.max(1, options.length)) % Math.max(1, options.length),
       );
       return;
     }
@@ -157,6 +226,85 @@ export function KalaSelect({
     }
   };
 
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? (triggerRef.current?.closest('dialog[open]') ?? document.body)
+      : null;
+
+  const listboxStyle: CSSProperties = {
+    position: 'fixed',
+    zIndex: 100,
+    left: floatingPos.left,
+    width: floatingPos.width,
+    maxHeight: floatingPos.maxHeight,
+    top: floatingPos.top,
+    bottom: floatingPos.bottom,
+    transformOrigin: floatingPos.placeAbove ? 'bottom center' : 'top center',
+    boxShadow: 'var(--shadow-float)',
+  };
+
+  const listboxNode = isOpen ? (
+    <ul
+      ref={listRef}
+      id={listboxId}
+      role="listbox"
+      tabIndex={-1}
+      data-lenis-prevent=""
+      aria-labelledby={label ? triggerId : undefined}
+      aria-activedescendant={
+        options[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined
+      }
+      onKeyDown={handleListKeyDown}
+      style={listboxStyle}
+      className={cn(
+        'kala-select-popover kala-no-scrollbar overflow-y-auto overscroll-contain scroll-pb-3 rounded-control border border-line-strong bg-elevated p-1.5 outline-none',
+        options.length > 6 && 'pb-2.5',
+      )}
+    >
+      {options.map((option, idx) => {
+        const isSelected = option.value === value;
+        const isFocused = idx === activeIndex;
+        return (
+          <li
+            key={option.value}
+            id={`${listboxId}-opt-${idx}`}
+            role="option"
+            aria-selected={isSelected}
+            aria-disabled={option.disabled}
+            onMouseEnter={() => setActiveIndex(idx)}
+            onClick={() => selectOption(option)}
+            className={cn(
+              'flex min-h-[44px] items-center justify-between gap-2 rounded-badge px-3 py-2 text-sm transition-colors duration-100 sm:min-h-[38px]',
+              option.disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer',
+              isSelected
+                ? 'bg-accent-soft font-semibold text-ink'
+                : isFocused
+                  ? 'bg-surface text-ink'
+                  : 'text-ink',
+            )}
+          >
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{option.label}</span>
+              {option.meta && (
+                <span className="tabular-mono truncate text-[11px] text-ink-muted">
+                  {option.meta}
+                </span>
+              )}
+            </span>
+            {isSelected && (
+              <Check
+                size={16}
+                weight="bold"
+                aria-hidden="true"
+                className="shrink-0 text-accent"
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  ) : null;
+
   return (
     <div ref={containerRef} className={cn('relative flex flex-col gap-1.5', className)}>
       {label && (
@@ -182,6 +330,7 @@ export function KalaSelect({
             : isOpen
               ? 'border-accent'
               : 'border-line-strong hover:border-ink',
+          triggerClassName,
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -211,71 +360,7 @@ export function KalaSelect({
         </p>
       )}
 
-      {isOpen && (
-        <ul
-          ref={listRef}
-          id={listboxId}
-          role="listbox"
-          tabIndex={-1}
-          aria-labelledby={label ? triggerId : undefined}
-          aria-activedescendant={
-            options[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined
-          }
-          onKeyDown={handleListKeyDown}
-          style={{
-            transformOrigin: openAbove ? 'bottom center' : 'top center',
-            boxShadow: 'var(--shadow-float)',
-          }}
-          className={cn(
-            'absolute z-50 max-h-64 w-full min-w-[12rem] overflow-y-auto rounded-control border border-line-strong bg-elevated p-1.5 outline-none transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
-            openAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
-          )}
-        >
-          {options.map((option, idx) => {
-            const isSelected = option.value === value;
-            const isFocused = idx === activeIndex;
-            return (
-              <li
-                key={option.value}
-                id={`${listboxId}-opt-${idx}`}
-                role="option"
-                aria-selected={isSelected}
-                aria-disabled={option.disabled}
-                onMouseEnter={() => setActiveIndex(idx)}
-                onClick={() => selectOption(option)}
-                className={cn(
-                  'flex min-h-[44px] sm:min-h-[38px] items-center justify-between gap-2 rounded-badge px-3 py-2 text-sm transition-colors duration-100',
-                  option.disabled
-                    ? 'cursor-not-allowed opacity-45'
-                    : 'cursor-pointer',
-                  isSelected
-                    ? 'bg-accent-soft font-semibold text-ink'
-                    : isFocused
-                      ? 'bg-surface text-ink'
-                      : 'text-ink',
-                )}
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate">{option.label}</span>
-                  {option.meta && (
-                    <span className="tabular-mono truncate text-[11px] text-ink-muted">
-                      {option.meta}
-                    </span>
-                  )}
-                </span>
-                {isSelected && (
-                  <Check
-                    size={16}
-                    weight="bold"
-                    aria-hidden="true"
-                    className="shrink-0 text-accent"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {portalTarget && listboxNode ? createPortal(listboxNode, portalTarget) : listboxNode}
     </div>
   );
 }

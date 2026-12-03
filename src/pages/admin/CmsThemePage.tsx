@@ -61,7 +61,10 @@ export function CmsThemePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+        <h1
+          style={{ fontSize: 'var(--text-admin-title)' }}
+          className="font-display font-semibold leading-[1.18] tracking-[-0.02em] text-ink"
+        >
           Built-in CMS &amp; Tema Default
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -184,7 +187,7 @@ export function CmsThemePage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
               label="Label Jam Buka"
               value={form.openingHoursLabel}

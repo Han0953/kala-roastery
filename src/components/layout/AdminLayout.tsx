@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowSquareOut, SignOut } from '@phosphor-icons/react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -21,6 +22,7 @@ export function AdminLayout() {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   if (!isAuthenticated) {
     return <Navigate to="/admin/login" replace state={{ from: pathname }} />;
@@ -33,10 +35,33 @@ export function AdminLayout() {
         onToggleCollapse={() => setCollapsed((c) => !c)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col transition-[padding-left] duration-[240ms] ease-[cubic-bezier(0.4,0,0.2,1)]',
+          collapsed ? 'lg:pl-[72px]' : 'lg:pl-[256px]',
+        )}
+      >
         <AdminHeader onOpenMobileMenu={() => setMobileNavOpen(true)} />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet />
+          <motion.div
+            key={pathname}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, transform: 'translateY(8px)' }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, transform: 'translateY(0px)' }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0.14 : 0.25,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
 

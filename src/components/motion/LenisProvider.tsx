@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -45,7 +47,7 @@ function ScrollTriggerSync() {
     }
     const timer = window.setTimeout(() => {
       ScrollTrigger.refresh();
-    }, 80);
+    }, 140);
     return () => window.clearTimeout(timer);
   }, [pathname, lenis]);
 
@@ -82,28 +84,33 @@ export function LenisProvider({ children }: { children: ReactNode }) {
     };
   }, [reducedMotion]);
 
-  const acquireLock = () => {
+  const acquireLock = useCallback(() => {
     lockCountRef.current += 1;
     lenisRef.current?.lenis?.stop();
-  };
+  }, []);
 
-  const releaseLock = () => {
+  const releaseLock = useCallback(() => {
     lockCountRef.current = Math.max(0, lockCountRef.current - 1);
     if (lockCountRef.current === 0) {
       lenisRef.current?.lenis?.start();
     }
-  };
+  }, []);
+
+  const scrollLockValue = useMemo(
+    () => ({ acquireLock, releaseLock }),
+    [acquireLock, releaseLock],
+  );
 
   if (reducedMotion) {
     return (
-      <ScrollLockContext.Provider value={{ acquireLock, releaseLock }}>
+      <ScrollLockContext.Provider value={scrollLockValue}>
         {children}
       </ScrollLockContext.Provider>
     );
   }
 
   return (
-    <ScrollLockContext.Provider value={{ acquireLock, releaseLock }}>
+    <ScrollLockContext.Provider value={scrollLockValue}>
       <ReactLenis
         ref={lenisRef}
         root

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -52,11 +53,13 @@ export function HomePage() {
   const { lang, t } = useTranslation();
   const cms = useCmsStore((s) => s.cms);
   const items = useCatalogStore((s) => s.items);
+  const prefersReducedMotion = useReducedMotion();
 
   const pageRef = useRef<HTMLDivElement>(null);
   const [activeOriginId, setActiveOriginId] = useState<string>(
     ORIGIN_STORIES[0]?.id ?? 'origin-gayo',
   );
+  const [activeRoastIdx, setActiveRoastIdx] = useState<number>(0);
   const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(null);
 
   const activeOrigin = useMemo(
@@ -86,6 +89,45 @@ export function HomePage() {
       const mm = gsap.matchMedia();
 
       if (!reduced) {
+        const heroTl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+        heroTl
+          .fromTo(
+            '.kala-hero-bg img',
+            { scale: 1.09, opacity: 0.45 },
+            { scale: 1, opacity: 1, duration: 1.25, ease: 'power2.out' },
+            0,
+          )
+          .fromTo(
+            '.kala-hero-eyebrow',
+            { y: 18, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.75 },
+            0.08,
+          )
+          .fromTo(
+            '.kala-hero-title',
+            { y: 32, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.95 },
+            0.16,
+          )
+          .fromTo(
+            '.kala-hero-sub',
+            { y: 22, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.85 },
+            0.28,
+          )
+          .fromTo(
+            '.kala-hero-ctas',
+            { y: 18, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.8 },
+            0.38,
+          )
+          .fromTo(
+            '.kala-hero-card-inner',
+            { y: 34, scale: 0.96, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 1.0 },
+            0.3,
+          );
+
         mm.add('(min-width: 768px)', () => {
           gsap.fromTo(
             '.kala-hero-bg',
@@ -196,10 +238,20 @@ export function HomePage() {
   const storyExcerpt = lang === 'en' ? cms.storyExcerptEn : cms.storyExcerptId;
   const isOpenNow = isCafeOpenNow(cms.openHour, cms.closeHour);
 
+  const activeRoastStage =
+    t.home.roastStages[activeRoastIdx] ?? t.home.roastStages[0]!;
+  const roastCoords = [
+    { x: 34, y: 54 },
+    { x: 118, y: 40 },
+    { x: 206, y: 20 },
+    { x: 288, y: 15 },
+  ];
+  const activeRoastPoint = roastCoords[activeRoastIdx] ?? roastCoords[0]!;
+
   return (
     <div ref={pageRef}>
-      {/* BAB 1: HERO DIMENSIONAL PARALLAX */}
-      <section className="kala-hero-section relative flex min-h-[82svh] items-end overflow-hidden border-b border-line bg-[#14110F] sm:items-center">
+      {/* BAB 1: HERO FULL VIEWPORT + HEADER & MARQUEE MENYATU */}
+      <section className="kala-hero-section relative flex min-h-[100svh] flex-col justify-between overflow-hidden border-b border-line bg-[#14110F] pt-20 pb-16 sm:pt-24 sm:pb-0">
         <div className="kala-hero-bg absolute inset-0 overflow-hidden will-change-transform">
           <img
             src="/images/hero-bar-wide.webp"
@@ -208,48 +260,50 @@ export function HomePage() {
             height={1080}
             loading="eager"
             fetchPriority="high"
-            className="h-full w-full object-cover object-center"
+            className="h-full w-full object-cover object-[64%_center] sm:object-center"
           />
         </div>
 
-        {/* Directional scrim strictly behind text column for 4.5:1+ legibility */}
+        {/* Directional scrim strictly behind text & top edge for transparent header contrast */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14110F]/90 via-[#14110F]/55 to-[#14110F]/20 lg:bg-gradient-to-r lg:from-[#14110F]/86 lg:via-[#14110F]/52 lg:to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#14110F]/65 via-transparent to-[#14110F]/85 lg:bg-gradient-to-r lg:from-[#14110F]/88 lg:via-[#14110F]/54 lg:to-[#14110F]/25"
         />
 
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-end gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:px-8 lg:py-20">
-          <div className="kala-hero-copy space-y-6 lg:col-span-7">
-            <p className="tabular-mono text-xs font-medium uppercase tracking-[0.12em] text-[#E5D9C8]">
+        <div className="relative z-10 mx-auto my-auto grid w-full max-w-7xl items-end gap-8 px-4 py-6 sm:px-6 sm:py-16 lg:grid-cols-12 lg:px-8 lg:py-16">
+          <div className="kala-hero-copy space-y-5 sm:space-y-6 lg:col-span-7">
+            <p className="kala-hero-eyebrow tabular-mono text-xs font-medium uppercase tracking-[0.07em] text-[#E5D9C8]">
               {t.home.heroBatchLabel}
             </p>
 
             <h1
               style={{ fontSize: 'var(--text-hero)' }}
-              className="font-display font-medium leading-[1.04] tracking-[-0.03em] text-[#FFFDF9]"
+              className="kala-hero-title font-display font-medium leading-[1.06] tracking-[-0.03em] text-[#FFFDF9]"
             >
               {heroHeadline}
             </h1>
 
             <p
               style={{ fontSize: 'var(--text-lead)' }}
-              className="max-w-[54ch] leading-[1.65] text-[#F3ECE1]/90"
+              className="kala-hero-sub max-w-[54ch] leading-[1.65] text-[#F3ECE1]/90"
             >
               {heroSubheadline}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="kala-hero-ctas flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
               <AppLink
                 to="/menu"
-                className="kala-pressable inline-flex min-h-[48px] items-center gap-2.5 rounded-control bg-accent px-6 py-3 text-base font-medium text-accent-ink hover:bg-accent-hover"
+                className="kala-btn-primary inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-control px-6 py-3 text-base font-medium sm:w-auto"
               >
                 <span>{t.home.heroCtaPrimary}</span>
-                <ArrowRight size={18} weight="bold" aria-hidden="true" />
+                <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+                  <ArrowRight size={18} weight="bold" aria-hidden="true" />
+                </span>
               </AppLink>
 
               <AppLink
                 to="/scan"
-                className="kala-pressable inline-flex min-h-[48px] items-center gap-2.5 rounded-control border border-[#F3ECE1]/45 bg-[#14110F]/55 px-5 py-3 text-base font-medium text-[#FFFDF9] backdrop-blur-sm hover:bg-[#14110F]/80"
+                className="kala-btn-hero-glass inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-control px-5 py-3 text-base font-medium sm:w-auto"
               >
                 <QrCode size={18} weight="bold" aria-hidden="true" />
                 <span>{t.home.heroCtaSecondary}</span>
@@ -258,7 +312,7 @@ export function HomePage() {
           </div>
 
           <div className="kala-hero-inset hidden lg:col-span-5 lg:flex lg:justify-end">
-            <div className="w-64 overflow-hidden rounded-card border border-[#F3ECE1]/25 bg-[#1E1916]/90 p-2.5 shadow-2xl">
+            <div className="kala-hero-card-inner w-64 overflow-hidden rounded-card border border-[#F3ECE1]/25 bg-[#1E1916]/90 p-2.5 shadow-2xl">
               <div className="aspect-[4/5] overflow-hidden rounded-[calc(var(--kala-radius-card)-6px)]">
                 <img
                   src="/images/hero-pour-closeup.webp"
@@ -279,14 +333,14 @@ export function HomePage() {
             </div>
           </div>
         </div>
+
+        <OriginMarquee variant="hero" />
       </section>
 
-      <OriginMarquee />
-
-      {/* BAB 2: DARI BIJI HIJAU KE DRUM SANGRAI */}
+      {/* BAB 2: DARI BIJI HIJAU KE DRUM SANGRAI + KURVA SANGRAI INTERAKTIF */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-7">
+        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-6 lg:sticky lg:top-24">
             <ScrollReveal mode="clip-up">
               <EditorialImageCard
                 src="/images/story-roaster-drum.webp"
@@ -301,7 +355,7 @@ export function HomePage() {
             </ScrollReveal>
           </div>
 
-          <div className="space-y-6 lg:col-span-5">
+          <div className="space-y-6 lg:col-span-6">
             <ScrollReveal>
               <p className="tabular-mono text-xs font-medium uppercase tracking-[0.08em] text-accent">
                 {t.home.chapter2Eyebrow}
@@ -318,6 +372,129 @@ export function HomePage() {
               <div className="max-w-[62ch] space-y-4 text-left text-base leading-[1.68] text-ink-muted">
                 <p>{storyExcerpt}</p>
                 <p>{t.home.chapter2Body2}</p>
+              </div>
+            </ScrollReveal>
+
+            {/* Interactive 4-Stage Roast Curve Explorer */}
+            <ScrollReveal delay={0.12}>
+              <div className="rounded-card border border-line bg-elevated p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="tabular-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                    {t.home.roastCurveLabel}
+                  </p>
+                  <span className="tabular-mono rounded-badge bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                    {activeRoastStage.step} • {activeRoastStage.temp}
+                  </span>
+                </div>
+
+                <svg
+                  viewBox="0 0 320 72"
+                  role="img"
+                  aria-label={t.home.roastCurveLabel}
+                  className="mb-4 h-16 w-full rounded-control border border-line bg-surface/65 p-1"
+                >
+                  <path
+                    d="M 20 58 Q 85 52, 130 36 T 215 19 T 300 15"
+                    fill="none"
+                    stroke="var(--border-strong)"
+                    strokeWidth="2"
+                    strokeDasharray="4 4"
+                  />
+                  <path
+                    d="M 20 58 Q 85 52, 130 36 T 215 19 T 300 15"
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  {roastCoords.map((pt, i) => (
+                    <circle
+                      key={pt.x}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={i === activeRoastIdx ? 6 : 3.5}
+                      fill={
+                        i === activeRoastIdx
+                          ? 'var(--accent)'
+                          : 'var(--bg-elevated)'
+                      }
+                      stroke="var(--accent)"
+                      strokeWidth="2"
+                    />
+                  ))}
+                  <circle
+                    cx={activeRoastPoint.x}
+                    cy={activeRoastPoint.y}
+                    r={11}
+                    fill="var(--accent)"
+                    opacity={0.18}
+                  />
+                </svg>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {t.home.roastStages.map((stage, idx) => {
+                    const isSelected = idx === activeRoastIdx;
+                    return (
+                      <button
+                        key={stage.step}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setActiveRoastIdx(idx)}
+                        className={cn(
+                          'kala-pressable min-h-[44px] rounded-control border px-2.5 py-2 text-left transition-colors',
+                          isSelected
+                            ? 'border-accent bg-accent text-accent-ink'
+                            : 'border-line-strong bg-surface/60 text-ink hover:border-accent',
+                        )}
+                      >
+                        <span className="tabular-mono block text-[10px] opacity-80">
+                          {stage.step}
+                        </span>
+                        <span className="block truncate text-xs font-semibold">
+                          {stage.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeRoastStage.step}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, transform: 'translateY(6px)' }
+                    }
+                    animate={
+                      prefersReducedMotion
+                        ? { opacity: 1 }
+                        : { opacity: 1, transform: 'translateY(0px)' }
+                    }
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, transform: 'translateY(-4px)' }
+                    }
+                    transition={{
+                      duration: prefersReducedMotion ? 0.14 : 0.24,
+                      ease: [0.23, 1, 0.32, 1],
+                    }}
+                    className="mt-4 space-y-1.5 border-t border-line pt-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">
+                        {activeRoastStage.name}
+                      </p>
+                      <span className="tabular-mono text-xs text-ink-muted">
+                        {activeRoastStage.window} • {activeRoastStage.temp}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
+                      {activeRoastStage.summary}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </ScrollReveal>
 
@@ -340,7 +517,7 @@ export function HomePage() {
         className="border-y border-line bg-surface/65 py-16 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-3 sm:mb-14">
+          <ScrollReveal className="mb-10 max-w-2xl space-y-3 sm:mb-14">
             <h2
               style={{ fontSize: 'var(--text-section)' }}
               className="font-display font-medium leading-[1.12] tracking-[-0.02em] text-ink"
@@ -350,10 +527,10 @@ export function HomePage() {
             <p className="text-base leading-relaxed text-ink-muted">
               {t.home.chapter3Subtitle}
             </p>
-          </div>
+          </ScrollReveal>
 
           {/* Mobile Origin Selector */}
-          <div className="mb-6 flex flex-wrap gap-2 lg:hidden">
+          <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:hidden">
             {ORIGIN_STORIES.map((origin) => {
               const active = origin.id === activeOrigin.id;
               return (
@@ -363,7 +540,7 @@ export function HomePage() {
                   aria-pressed={active}
                   onClick={() => setActiveOriginId(origin.id)}
                   className={cn(
-                    'kala-pressable min-h-[44px] rounded-control border px-3.5 py-2 text-sm font-medium',
+                    'kala-pressable min-h-[44px] rounded-control border px-3 py-2 text-center text-xs font-medium sm:px-3.5 sm:text-sm',
                     active
                       ? 'border-accent bg-accent text-accent-ink'
                       : 'border-line-strong bg-elevated text-ink',
@@ -387,104 +564,131 @@ export function HomePage() {
                     height={900}
                     loading="lazy"
                     decoding="async"
-                    className="aspect-[4/3] w-full object-cover"
+                    className="aspect-[16/10] w-full object-cover sm:aspect-[4/3]"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
-                  <div>
-                    <p className="tabular-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
-                      {activeOrigin.province}
-                    </p>
-                    <h3 className="text-2xl font-medium text-ink">
-                      {activeOrigin.regionName}
-                    </h3>
-                  </div>
-                  <BatchStamp code={activeOrigin.batchCode} />
-                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeOrigin.id}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, transform: 'translateY(8px)' }
+                    }
+                    animate={
+                      prefersReducedMotion
+                        ? { opacity: 1 }
+                        : { opacity: 1, transform: 'translateY(0px)' }
+                    }
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, transform: 'translateY(-6px)' }
+                    }
+                    transition={{
+                      duration: prefersReducedMotion ? 0.14 : 0.26,
+                      ease: [0.23, 1, 0.32, 1],
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
+                      <div>
+                        <p className="tabular-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+                          {activeOrigin.province}
+                        </p>
+                        <h3 className="text-2xl font-medium text-ink">
+                          {activeOrigin.regionName}
+                        </h3>
+                      </div>
+                      <BatchStamp code={activeOrigin.batchCode} />
+                    </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-control border border-line bg-surface/65 p-2.5">
-                    <dt className="tabular-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                      {t.home.specAltitude}
-                    </dt>
-                    <dd className="tabular-mono mt-1 font-semibold text-ink">
-                      {activeOrigin.altitude}
-                    </dd>
-                  </div>
-                  <div className="rounded-control border border-line bg-surface/65 p-2.5">
-                    <dt className="tabular-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                      {t.home.specProcess}
-                    </dt>
-                    <dd className="mt-1 font-semibold text-ink">
-                      {activeOrigin.process}
-                    </dd>
-                  </div>
-                </dl>
+                    <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                      <div className="rounded-control border border-line bg-surface/65 p-2.5">
+                        <dt className="tabular-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                          {t.home.specAltitude}
+                        </dt>
+                        <dd className="tabular-mono mt-1 font-semibold text-ink">
+                          {activeOrigin.altitude}
+                        </dd>
+                      </div>
+                      <div className="rounded-control border border-line bg-surface/65 p-2.5">
+                        <dt className="tabular-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                          {t.home.specProcess}
+                        </dt>
+                        <dd className="mt-1 font-semibold text-ink">
+                          {activeOrigin.process}
+                        </dd>
+                      </div>
+                    </dl>
 
-                {/* Roast Level Spectrum Indicator */}
-                <div className="mt-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="tabular-mono text-ink-muted">
-                      {t.home.specRoast}
-                    </span>
-                    <span className="tabular-mono font-semibold text-ink">
-                      {activeOrigin.roastLevel}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {ROAST_LEVELS.map((lvl) => (
-                      <span
-                        key={lvl}
-                        className={cn(
-                          'h-2 rounded-badge border',
-                          lvl === activeOrigin.roastLevel
-                            ? 'border-accent bg-accent'
-                            : 'border-line bg-surface',
-                        )}
+                    {/* Roast Level Spectrum Indicator */}
+                    <div className="mt-4 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="tabular-mono text-ink-muted">
+                          {t.home.specRoast}
+                        </span>
+                        <span className="tabular-mono font-semibold text-ink">
+                          {activeOrigin.roastLevel}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {ROAST_LEVELS.map((lvl) => (
+                          <span
+                            key={lvl}
+                            className={cn(
+                              'h-2 rounded-badge border',
+                              lvl === activeOrigin.roastLevel
+                                ? 'border-accent bg-accent'
+                                : 'border-line bg-surface',
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 space-y-2.5 border-t border-line pt-4">
+                      <SpecScaleBar
+                        label={t.home.specAcidity}
+                        value={activeOrigin.acidity}
                       />
-                    ))}
-                  </div>
-                </div>
+                      <SpecScaleBar label={t.home.specBody} value={activeOrigin.body} />
+                      <SpecScaleBar
+                        label={t.home.specSweetness}
+                        value={activeOrigin.sweetness}
+                      />
+                    </div>
 
-                <div className="mt-4 space-y-2.5 border-t border-line pt-4">
-                  <SpecScaleBar
-                    label={t.home.specAcidity}
-                    value={activeOrigin.acidity}
-                  />
-                  <SpecScaleBar label={t.home.specBody} value={activeOrigin.body} />
-                  <SpecScaleBar
-                    label={t.home.specSweetness}
-                    value={activeOrigin.sweetness}
-                  />
-                </div>
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {activeOrigin.notes.map((note) => (
+                        <span
+                          key={note}
+                          className="rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink"
+                        >
+                          {note}
+                        </span>
+                      ))}
+                    </div>
 
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {activeOrigin.notes.map((note) => (
-                    <span
-                      key={note}
-                      className="rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink"
-                    >
-                      {note}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-line pt-4">
-                  <AppLink
-                    to={`/menu?item=${encodeURIComponent(activeOrigin.recommendedMenuSlug)}`}
-                    className="kala-pressable inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
-                  >
-                    <span>{t.home.chapter3MenuCta}</span>
-                    <ArrowRight size={15} weight="bold" aria-hidden="true" />
-                  </AppLink>
-                  <AppLink
-                    to="/story"
-                    className="kala-pressable inline-flex min-h-[44px] items-center justify-center rounded-control border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-elevated"
-                  >
-                    {t.home.chapter3Cta}
-                  </AppLink>
-                </div>
+                    <div className="mt-5 flex flex-wrap gap-2.5 border-t border-line pt-4">
+                      <AppLink
+                        to={`/menu?item=${encodeURIComponent(activeOrigin.recommendedMenuSlug)}`}
+                        className="kala-btn-primary inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium"
+                      >
+                        <span>{t.home.chapter3MenuCta}</span>
+                        <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+                          <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                        </span>
+                      </AppLink>
+                      <AppLink
+                        to="/story"
+                        className="kala-btn-secondary inline-flex min-h-[44px] items-center justify-center rounded-control px-4 py-2 text-sm font-medium"
+                      >
+                        {t.home.chapter3Cta}
+                      </AppLink>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
 
@@ -532,9 +736,82 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* BAB 4: KURASI MENU ANDALAN (ASYMMETRIC SHOWCASE) */}
+      {/* BAB 4: MEJA CUPPING & TIGA RITUAL EKSTRAKSI */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-6">
+            <ScrollReveal mode="clip-up">
+              <EditorialImageCard
+                src="/images/story-cupping-table.webp"
+                alt="Meja cupping roastery dengan empat mangkuk keramik dan sendok perak di atas batu travertine"
+                width={1400}
+                height={1050}
+                aspectClass="aspect-[16/10] sm:aspect-[4/3]"
+                batchCode="CUPPING • TDS 135 PPM"
+              />
+            </ScrollReveal>
+          </div>
+
+          <div className="space-y-4 lg:col-span-6">
+            <ScrollReveal>
+              <p className="tabular-mono text-xs font-medium uppercase tracking-[0.08em] text-accent">
+                {t.home.ritualEyebrow}
+              </p>
+              <h2
+                style={{ fontSize: 'var(--text-section)' }}
+                className="mt-2 font-display font-medium leading-[1.12] tracking-[-0.02em] text-ink"
+              >
+                {t.home.ritualTitle}
+              </h2>
+              <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-ink-muted">
+                {t.home.ritualSubtitle}
+              </p>
+            </ScrollReveal>
+          </div>
+        </div>
+
+        <div className="kala-no-scrollbar mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
+          {t.home.ritualItems.map((ritual, idx) => (
+            <ScrollReveal
+              key={ritual.code}
+              delay={idx * 0.07}
+              className="w-[82vw] max-w-[20rem] shrink-0 snap-start md:w-auto md:max-w-none"
+            >
+              <article className="flex h-full flex-col justify-between rounded-card border border-line bg-elevated p-5 sm:p-6">
+                <div className="space-y-2.5">
+                  <span className="tabular-mono block text-[11px] font-semibold uppercase tracking-[0.06em] text-accent">
+                    {ritual.code}
+                  </span>
+                  <h3 className="font-display text-xl font-medium text-ink">
+                    {ritual.title}
+                  </h3>
+                  <p className="tabular-mono text-xs font-medium text-ink">
+                    {ritual.params}
+                  </p>
+                  <p className="text-sm leading-relaxed text-ink-muted">
+                    {ritual.note}
+                  </p>
+                </div>
+                <div className="mt-5 border-t border-line pt-4">
+                  <AppLink
+                    to={ritual.to}
+                    className="kala-btn-secondary inline-flex min-h-[42px] w-full items-center justify-between gap-2 rounded-control px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <span>{t.home.ritualAction}</span>
+                    <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+                      <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                    </span>
+                  </AppLink>
+                </div>
+              </article>
+            </ScrollReveal>
+          ))}
+        </div>
+      </section>
+
+      {/* BAB 5: KURASI MENU ANDALAN (ASYMMETRIC SHOWCASE) */}
+      <section className="mx-auto max-w-7xl border-t border-line px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <ScrollReveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl space-y-2">
             <h2
               style={{ fontSize: 'var(--text-section)' }}
@@ -546,12 +823,14 @@ export function HomePage() {
           </div>
           <AppLink
             to="/menu"
-            className="kala-pressable inline-flex min-h-[44px] items-center gap-2 rounded-control border border-line-strong bg-elevated px-4 py-2 text-sm font-medium text-ink hover:border-accent"
+            className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 py-2 text-sm font-medium"
           >
             <span>{t.home.chapter4AllMenu}</span>
-            <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </span>
           </AppLink>
-        </div>
+        </ScrollReveal>
 
         <div className="space-y-6">
           {featuredPrimary && (
@@ -579,7 +858,7 @@ export function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
-              <div className="kala-space-indoor space-y-2.5">
+              <ScrollReveal mode="clip-up" delay={0} className="kala-space-indoor space-y-2.5">
                 <EditorialImageCard
                   src="/images/space-indoor.webp"
                   alt="Sudut ruang duduk Indoor KALA ROASTERY dengan meja kayu jati dan tirai linen"
@@ -591,9 +870,9 @@ export function HomePage() {
                 <p className="tabular-mono text-xs text-ink-muted">
                   {t.home.chapter5IndoorCaption}
                 </p>
-              </div>
+              </ScrollReveal>
 
-              <div className="kala-space-outdoor space-y-2.5 sm:mt-8">
+              <ScrollReveal mode="clip-up" delay={0.12} className="kala-space-outdoor space-y-2.5 sm:mt-8">
                 <EditorialImageCard
                   src="/images/space-outdoor.webp"
                   alt="Teras Outdoor teduh di bawah naungan tanaman tropis"
@@ -605,7 +884,7 @@ export function HomePage() {
                 <p className="tabular-mono text-xs text-ink-muted">
                   {t.home.chapter5OutdoorCaption}
                 </p>
-              </div>
+              </ScrollReveal>
             </div>
 
             <div className="space-y-6 lg:col-span-5">
@@ -650,14 +929,14 @@ export function HomePage() {
               <div className="flex flex-wrap gap-3">
                 <AppLink
                   to="/reservation"
-                  className="kala-pressable inline-flex min-h-[46px] items-center gap-2 rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-accent-ink hover:bg-accent-hover"
+                  className="kala-btn-primary inline-flex min-h-[46px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
                 >
                   <CalendarCheck size={18} weight="bold" aria-hidden="true" />
                   <span>{t.home.chapter5CtaReserve}</span>
                 </AppLink>
                 <AppLink
                   to="/locations"
-                  className="kala-pressable inline-flex min-h-[46px] items-center gap-2 rounded-control border border-line-strong bg-elevated px-5 py-2.5 text-sm font-medium text-ink hover:border-accent"
+                  className="kala-btn-secondary inline-flex min-h-[46px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
                 >
                   <MapPin size={18} aria-hidden="true" />
                   <span>{t.home.chapter5CtaLocations}</span>

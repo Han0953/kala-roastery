@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Plus } from '@phosphor-icons/react';
 import { tableSchema } from '@/lib/validation';
 import { useOperationsStore } from '@/store/useOperationsStore';
@@ -43,6 +44,7 @@ export function TablesQrPage() {
   const [draft, setDraft] = useState<TableDraft>(emptyTableDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<CafeTable | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const filteredTables = useMemo(
     () =>
@@ -114,7 +116,10 @@ export function TablesQrPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+          <h1
+            style={{ fontSize: 'var(--text-admin-title)' }}
+            className="font-display font-semibold leading-[1.18] tracking-[-0.02em] text-ink"
+          >
             Meja &amp; QR Generator
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -156,13 +161,31 @@ export function TablesQrPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTables.map((table) => (
-            <QrTableCard
+          {filteredTables.map((table, idx) => (
+            <motion.div
               key={table.id}
-              table={table}
-              onEdit={openEdit}
-              onDelete={setDeleteTarget}
-            />
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: 'translateY(12px)' }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, transform: 'translateY(0px)' }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0.14 : 0.3,
+                delay: prefersReducedMotion ? 0 : Math.min(idx, 8) * 0.04,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              <QrTableCard
+                table={table}
+                onEdit={openEdit}
+                onDelete={setDeleteTarget}
+              />
+            </motion.div>
           ))}
         </div>
       )}

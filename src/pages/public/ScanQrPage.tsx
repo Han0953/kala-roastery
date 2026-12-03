@@ -8,6 +8,7 @@ import { useUiStore } from '@/store/useUiStore';
 import { Button } from '@/components/ui/Button';
 import { KalaSelect } from '@/components/ui/KalaSelect';
 import { QrCameraScanner } from '@/components/qr/QrCameraScanner';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 
 export function ScanQrPage() {
   const { t } = useTranslation();
@@ -58,15 +59,15 @@ export function ScanQrPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-8 space-y-2.5">
+      <ScrollReveal immediate className="mb-8 space-y-2.5">
         <h1
-          style={{ fontSize: 'var(--text-section)' }}
+          style={{ fontSize: 'var(--text-page-title)' }}
           className="font-display font-medium leading-[1.1] tracking-[-0.02em] text-ink"
         >
           {t.scan.title}
         </h1>
         <p className="max-w-[60ch] text-base text-ink-muted">{t.scan.subtitle}</p>
-      </div>
+      </ScrollReveal>
 
       {scanError && (
         <div
@@ -77,7 +78,7 @@ export function ScanQrPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <ScrollReveal immediate delay={0.08} className="grid gap-6 lg:grid-cols-12">
         <section className="rounded-card border border-line bg-elevated p-5 sm:p-6 lg:col-span-7">
           <div className="mb-4 flex items-center gap-2.5">
             <QrCode size={22} weight="bold" aria-hidden="true" className="text-accent" />
@@ -123,7 +124,7 @@ export function ScanQrPage() {
             {t.scan.manualContinue}
           </Button>
         </section>
-      </div>
+      </ScrollReveal>
     </div>
   );
 }

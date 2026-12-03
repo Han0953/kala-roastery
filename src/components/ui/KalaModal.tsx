@@ -28,6 +28,8 @@ export function KalaModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const pressedOutsideRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const { acquireLock, releaseLock } = useScrollLock();
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function KalaModal({
     if (!dialog) return;
 
     const handleClose = () => {
-      onClose();
+      onCloseRef.current();
     };
 
     const isOutside = (e: PointerEvent) => {
@@ -90,7 +92,7 @@ export function KalaModal({
       dialog.removeEventListener('pointerdown', handlePointerDown);
       dialog.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <dialog
@@ -117,7 +119,9 @@ export function KalaModal({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+      <div data-lenis-prevent="" className="kala-no-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+        {children}
+      </div>
 
       {footer && (
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface/65 px-5 py-3.5 sm:px-6">

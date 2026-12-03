@@ -380,7 +380,10 @@ export function MenuInventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+          <h1
+            style={{ fontSize: 'var(--text-admin-title)' }}
+            className="font-display font-semibold leading-[1.18] tracking-[-0.02em] text-ink"
+          >
             Menu &amp; Inventory
           </h1>
           <p className="mt-1 text-sm text-ink-muted">

@@ -10,6 +10,9 @@ export interface ScrollRevealProps {
   children: ReactNode;
   mode?: 'fade-up' | 'clip-up';
   delay?: number;
+  yOffset?: number;
+  duration?: number;
+  immediate?: boolean;
   className?: string;
 }
 
@@ -17,6 +20,9 @@ export function ScrollReveal({
   children,
   mode = 'fade-up',
   delay = 0,
+  yOffset = 30,
+  duration,
+  immediate = false,
   className,
 }: ScrollRevealProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -33,43 +39,67 @@ export function ScrollReveal({
           { opacity: 0 },
           {
             opacity: 1,
-            duration: 0.18,
+            duration: 0.2,
             ease: 'power1.out',
-            scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+            scrollTrigger: immediate
+              ? undefined
+              : { trigger: el, start: 'top 90%', once: true },
           },
         );
         return;
       }
 
       if (mode === 'clip-up') {
-        gsap.fromTo(
+        const img = el.querySelector('img');
+        const tl = gsap.timeline({
+          delay,
+          scrollTrigger: immediate
+            ? undefined
+            : { trigger: el, start: 'top 78%', once: true },
+        });
+
+        tl.fromTo(
           el,
-          { clipPath: 'inset(18% 0% 0% 0%)', opacity: 0.4 },
+          { clipPath: 'inset(22% 0% 0% 0%)', opacity: 0 },
           {
             clipPath: 'inset(0% 0% 0% 0%)',
             opacity: 1,
-            duration: 0.85,
-            delay,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 84%', once: true },
+            duration: duration ?? 1.0,
+            ease: 'expo.out',
           },
+          0,
         );
+
+        if (img) {
+          tl.fromTo(
+            img,
+            { scale: 1.06 },
+            {
+              scale: 1,
+              duration: duration ?? 1.05,
+              ease: 'expo.out',
+            },
+            0,
+          );
+        }
       } else {
         gsap.fromTo(
           el,
-          { opacity: 0, y: 18 },
+          { opacity: 0, y: yOffset },
           {
             opacity: 1,
             y: 0,
-            duration: 0.68,
+            duration: duration ?? 0.85,
             delay,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+            ease: 'expo.out',
+            scrollTrigger: immediate
+              ? undefined
+              : { trigger: el, start: 'top 80%', once: true },
           },
         );
       }
     },
-    { scope: containerRef, dependencies: [mode, delay] },
+    { scope: containerRef, dependencies: [mode, delay, yOffset, duration, immediate] },
   );
 
   return (

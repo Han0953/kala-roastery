@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Warning } from '@phosphor-icons/react';
 import { formatDateTimeID, formatIDR } from '@/lib/format';
 import { useCatalogStore } from '@/store/useCatalogStore';
@@ -25,6 +26,7 @@ export function DashboardPage() {
   const orders = useOrderStore((s) => s.orders);
   const reservations = useOperationsStore((s) => s.reservations);
   const pushToast = useUiStore((s) => s.pushToast);
+  const prefersReducedMotion = useReducedMotion();
 
   const metrics = useMemo(() => {
     const validOrders = orders.filter((o) => o.status !== 'cancelled');
@@ -128,8 +130,11 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+        <div className="min-w-0">
+          <h1
+            style={{ fontSize: 'var(--text-admin-title)' }}
+            className="font-display font-semibold leading-[1.18] tracking-[-0.02em] text-ink"
+          >
             Dashboard Operasional
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -138,62 +143,73 @@ export function DashboardPage() {
         </div>
         <AppLink
           to="/admin/orders"
-          className="kala-pressable inline-flex min-h-[44px] items-center gap-2 rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
+          className="kala-btn-primary inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium sm:w-auto"
         >
           <span>Kelola Semua Pesanan</span>
-          <ArrowRight size={16} weight="bold" aria-hidden="true" />
+          <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+            <ArrowRight size={16} weight="bold" aria-hidden="true" />
+          </span>
         </AppLink>
       </div>
 
       {/* Real State Metric Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-card border border-line bg-elevated p-5">
-          <p className="tabular-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
-            Omzet Tercatat (Simulasi)
-          </p>
-          <p className="tabular-mono mt-2 text-2xl font-bold text-ink">
-            {formatIDR(metrics.revenue)}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Dari {metrics.validOrdersCount} pesanan non-batal
-          </p>
-        </div>
-
-        <div className="rounded-card border border-line bg-elevated p-5">
-          <p className="tabular-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
-            Pesanan Perlu Proses
-          </p>
-          <p className="tabular-mono mt-2 text-2xl font-bold text-ink">
-            {metrics.activeOrders}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Pending, Preparing, atau Ready
-          </p>
-        </div>
-
-        <div className="rounded-card border border-line bg-elevated p-5">
-          <p className="tabular-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
-            Stok Menipis (&le; 5)
-          </p>
-          <p className="tabular-mono mt-2 text-2xl font-bold text-warning">
-            {metrics.lowStockItems.length}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Item siap restock cepat
-          </p>
-        </div>
-
-        <div className="rounded-card border border-line bg-elevated p-5">
-          <p className="tabular-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
-            Reservasi Menunggu
-          </p>
-          <p className="tabular-mono mt-2 text-2xl font-bold text-ink">
-            {metrics.pendingReservations}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Area Indoor &amp; Outdoor
-          </p>
-        </div>
+        {[
+          {
+            label: 'Omzet Tercatat (Simulasi)',
+            value: formatIDR(metrics.revenue),
+            sub: `Dari ${metrics.validOrdersCount} pesanan non-batal`,
+            tone: 'text-ink',
+          },
+          {
+            label: 'Pesanan Perlu Proses',
+            value: String(metrics.activeOrders),
+            sub: 'Pending, Preparing, atau Ready',
+            tone: 'text-ink',
+          },
+          {
+            label: 'Stok Menipis (≤ 5)',
+            value: String(metrics.lowStockItems.length),
+            sub: 'Item siap restock cepat',
+            tone: 'text-warning',
+          },
+          {
+            label: 'Reservasi Menunggu',
+            value: String(metrics.pendingReservations),
+            sub: 'Area Indoor & Outdoor',
+            tone: 'text-ink',
+          },
+        ].map((stat, idx) => (
+          <motion.div
+            key={stat.label}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, transform: 'translateY(10px)' }
+            }
+            animate={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, transform: 'translateY(0px)' }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0.14 : 0.32,
+              delay: prefersReducedMotion ? 0 : idx * 0.045,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="rounded-card border border-line bg-elevated p-5"
+          >
+            <p className="tabular-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
+              {stat.label}
+            </p>
+            <p
+              className={`tabular-mono mt-2 truncate text-xl font-bold sm:text-2xl ${stat.tone}`}
+            >
+              {stat.value}
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">{stat.sub}</p>
+          </motion.div>
+        ))}
       </div>
 
       {/* Priority Low-Stock Alert + SVG Category Bar */}
@@ -288,13 +304,20 @@ export function DashboardPage() {
                     preserveAspectRatio="none"
                     className="h-2.5 w-full overflow-hidden rounded-full bg-surface"
                   >
-                    <rect
+                    <motion.rect
                       x="0"
                       y="0"
                       width={Math.max(4, pct)}
                       height="6"
                       rx="3"
                       fill="var(--accent)"
+                      style={{ transformOrigin: 'left center' }}
+                      initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.55,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
                     />
                   </svg>
                 </div>

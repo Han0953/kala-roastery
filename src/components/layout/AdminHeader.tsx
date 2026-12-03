@@ -1,4 +1,5 @@
-import { List, Moon, Palette, Sun } from '@phosphor-icons/react';
+import { Moon, Palette, SidebarSimple, Sun } from '@phosphor-icons/react';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useCmsStore } from '@/store/useCmsStore';
 import { KalaSelect } from '@/components/ui/KalaSelect';
 import type { ThemePreset } from '@/types/domain';
@@ -13,30 +14,36 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
   const visitorColorMode = useCmsStore((s) => s.visitorColorMode);
   const setVisitorTheme = useCmsStore((s) => s.setVisitorTheme);
   const toggleColorMode = useCmsStore((s) => s.toggleColorMode);
+  const adminUsername = useAuthStore((s) => s.adminUsername) ?? 'admin';
 
   const effectiveTheme = visitorTheme ?? cms.defaultTheme;
   const effectiveMode = visitorColorMode ?? cms.defaultColorMode;
 
   return (
-    <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-elevated/90 px-4 py-3 backdrop-blur-md sm:px-6">
-      <div className="flex items-center gap-3">
+    <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-elevated/90 px-4 py-3 backdrop-blur-md sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="kala-pressable inline-flex min-h-[44px] items-center gap-2 rounded-control border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink lg:hidden"
+          aria-label="Buka navigasi admin"
+          className="kala-pressable inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3 text-sm font-medium text-ink lg:hidden"
         >
-          <List size={18} weight="bold" aria-hidden="true" />
-          <span>Navigasi</span>
+          <SidebarSimple size={18} weight="bold" aria-hidden="true" />
+          <span>Menu Admin</span>
         </button>
 
-        <div className="hidden sm:block">
-          <p className="tabular-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
+        <div className="hidden min-w-0 sm:block">
+          <p className="tabular-mono truncate text-xs uppercase tracking-[0.06em] text-ink-muted">
             Mode Operasional Lokal • {cms.openingHoursLabel}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="tabular-mono hidden rounded-badge border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted md:inline-flex">
+          @{adminUsername}
+        </span>
+
         <div className="hidden w-48 sm:block">
           <KalaSelect
             ariaLabel="Tema pratinjau"
@@ -58,7 +65,7 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
               ? 'Beralih ke Mode Terang'
               : 'Beralih ke Mode Gelap'
           }
-          className="kala-pressable inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-surface text-ink"
+          className="kala-pressable inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-line-strong bg-surface text-ink"
         >
           {effectiveMode === 'dark' ? (
             <Sun size={18} weight="bold" aria-hidden="true" />

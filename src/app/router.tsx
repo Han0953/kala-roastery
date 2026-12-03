@@ -3,6 +3,7 @@ import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/pages/public/HomePage';
 import { MenuPage } from '@/pages/public/MenuPage';
+import { CustomerOrdersPage } from '@/pages/public/CustomerOrdersPage';
 import { OrderTrackingPage } from '@/pages/public/OrderTrackingPage';
 import { ReservationPage } from '@/pages/public/ReservationPage';
 import { StoryPage } from '@/pages/public/StoryPage';
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
         path: 'scan',
         lazy: () => import('@/pages/public/ScanQrPage'),
       },
+      { path: 'orders', Component: CustomerOrdersPage },
       { path: 'order/:orderCode', Component: OrderTrackingPage },
       { path: 'reservation', Component: ReservationPage },
       { path: 'story', Component: StoryPage },

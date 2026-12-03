@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useParams } from 'react-router';
 import {
+  ArrowLeft,
+  ArrowRight,
   CheckCircle,
   Clock,
   Coffee,
@@ -15,6 +17,7 @@ import { AppLink } from '@/components/ui/AppLink';
 import { Badge } from '@/components/ui/Badge';
 import { ReceiptActions } from '@/components/receipt/ReceiptActions';
 import { ReceiptPreview } from '@/components/receipt/ReceiptPreview';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import type { OrderStatus } from '@/types/domain';
 
 const FLOW_STEPS: Array<{ key: Exclude<OrderStatus, 'cancelled'>; icon: typeof Clock }> = [
@@ -52,7 +55,7 @@ export function OrderTrackingPage() {
           <p className="text-sm text-ink-muted">{t.order.notFoundBody}</p>
           <AppLink
             to="/menu"
-            className="kala-pressable inline-flex min-h-[44px] items-center rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-accent-ink"
+            className="kala-btn-primary inline-flex min-h-[44px] items-center rounded-control px-5 py-2.5 text-sm font-medium"
           >
             {t.order.backToMenu}
           </AppLink>
@@ -92,33 +95,50 @@ export function OrderTrackingPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="no-print mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1.5">
+      <ScrollReveal immediate className="no-print mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <AppLink
+            to="/orders"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+          >
+            <ArrowLeft size={14} weight="bold" aria-hidden="true" />
+            <span>{t.order.allOrdersBack}</span>
+          </AppLink>
           <p className="tabular-mono text-xs uppercase tracking-[0.08em] text-ink-muted">
-            {order.orderCode}
+            {order.orderCode} • Update {formatDateTimeID(order.updatedAt)}
           </p>
           <h1
-            style={{ fontSize: 'var(--text-section)' }}
+            style={{ fontSize: 'var(--text-page-title)' }}
             className="font-display font-medium leading-[1.1] tracking-[-0.02em] text-ink"
           >
             {t.order.title}
           </h1>
         </div>
-        <Badge
-          tone={
-            order.status === 'cancelled'
-              ? 'danger'
-              : order.status === 'completed' || order.status === 'ready'
-                ? 'success'
-                : 'warning'
-          }
-        >
-          {statusLabels[order.status]}
-        </Badge>
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge
+            tone={
+              order.status === 'cancelled'
+                ? 'danger'
+                : order.status === 'completed' || order.status === 'ready'
+                  ? 'success'
+                  : 'warning'
+            }
+          >
+            {statusLabels[order.status]}
+          </Badge>
+          <AppLink
+            to="/menu"
+            className="kala-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-control px-3.5 py-2 text-xs font-semibold text-ink"
+          >
+            <span>{t.order.orderMoreCta}</span>
+            <ArrowRight size={14} weight="bold" aria-hidden="true" />
+          </AppLink>
+        </div>
+      </ScrollReveal>
 
       {/* Progress Stepper */}
-      <section className="no-print mb-8 rounded-card border border-line bg-elevated p-5 sm:p-6">
+      <ScrollReveal immediate delay={0.08}>
+        <section className="no-print mb-8 rounded-card border border-line bg-elevated p-5 sm:p-6">
         {order.status === 'cancelled' ? (
           <div className="flex items-start gap-3 text-danger">
             <XCircle size={24} weight="bold" aria-hidden="true" className="shrink-0" />
@@ -165,9 +185,10 @@ export function OrderTrackingPage() {
             })}
           </ol>
         )}
-      </section>
+        </section>
+      </ScrollReveal>
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      <ScrollReveal immediate delay={0.14} className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <h2 className="no-print text-lg font-medium text-ink">
             {t.order.receiptTitle}
@@ -210,7 +231,7 @@ export function OrderTrackingPage() {
             </ul>
           </div>
         </aside>
-      </div>
+      </ScrollReveal>
     </div>
   );
 }

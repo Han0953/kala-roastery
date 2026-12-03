@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowRight, ShoppingBag } from '@phosphor-icons/react';
+import { ArrowRight, Receipt, ShoppingBag } from '@phosphor-icons/react';
 import { formatIDR } from '@/lib/format';
 import { calculateOrderTotals, evaluateVoucher } from '@/lib/stock';
 import { checkoutSchema } from '@/lib/validation';
@@ -9,6 +9,7 @@ import { useCmsStore } from '@/store/useCmsStore';
 import { useOperationsStore } from '@/store/useOperationsStore';
 import { useOrderStore } from '@/store/useOrderStore';
 import { useUiStore } from '@/store/useUiStore';
+import { AppLink } from '@/components/ui/AppLink';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { KalaDrawer } from '@/components/ui/KalaDrawer';
@@ -25,6 +26,13 @@ export function CartDrawer() {
   const pushToast = useUiStore((s) => s.pushToast);
 
   const cart = useOrderStore((s) => s.cart);
+  const orders = useOrderStore((s) => s.orders);
+  const activeOrdersCount = orders.filter(
+    (o) =>
+      o.status === 'pending' ||
+      o.status === 'preparing' ||
+      o.status === 'ready',
+  ).length;
   const orderType = useOrderStore((s) => s.orderType);
   const tableCode = useOrderStore((s) => s.tableCode);
   const pickupTime = useOrderStore((s) => s.pickupTime);
@@ -135,6 +143,26 @@ export function CartDrawer() {
         ) : undefined
       }
     >
+      {orders.length > 0 && (
+        <div className="mb-4">
+          <AppLink
+            to="/orders"
+            onClick={() => setCartOpen(false)}
+            className="flex items-center justify-between gap-3 rounded-control border border-line bg-surface/80 px-3.5 py-2.5 text-xs font-medium text-ink transition-colors hover:border-accent"
+          >
+            <span className="flex items-center gap-2">
+              <Receipt size={16} weight="bold" aria-hidden="true" className="text-accent" />
+              <span>
+                {activeOrdersCount > 0
+                  ? `${t.order.activeBannerLabel} (${activeOrdersCount})`
+                  : t.order.hubTitle}
+              </span>
+            </span>
+            <ArrowRight size={14} weight="bold" aria-hidden="true" className="text-ink-muted" />
+          </AppLink>
+        </div>
+      )}
+
       {cart.length === 0 ? (
         <div className="flex flex-col items-start gap-4 py-8">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-card border border-line bg-surface text-ink-muted">
@@ -170,6 +198,9 @@ export function CartDrawer() {
           <OrderModeToggle tableError={tableError} />
 
           <Input
+            id="cart-customer-name"
+            name="customerName"
+            autoComplete="name"
             label={t.cart.customerNameLabel}
             placeholder={t.cart.customerNamePlaceholder}
             value={customerName}

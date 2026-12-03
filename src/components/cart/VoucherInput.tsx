@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tag, X } from '@phosphor-icons/react';
 import { formatIDR } from '@/lib/format';
 import { evaluateVoucher } from '@/lib/stock';
@@ -18,6 +18,13 @@ export function VoucherInput({ subtotal }: { subtotal: number }) {
     tone: 'success' | 'danger';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    setDraft(voucherCode);
+    if (!voucherCode) {
+      setFeedback(null);
+    }
+  }, [voucherCode]);
 
   const handleApply = () => {
     const cleaned = draft.trim().toUpperCase();

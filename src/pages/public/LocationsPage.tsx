@@ -12,6 +12,7 @@ import { isCafeOpenNow, padHour } from '@/lib/format';
 import { useTranslation } from '@/i18n/useTranslation';
 import { useCmsStore } from '@/store/useCmsStore';
 import { AppLink } from '@/components/ui/AppLink';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 
 export function LocationsPage() {
   const { t } = useTranslation();
@@ -20,18 +21,18 @@ export function LocationsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mb-10 max-w-2xl space-y-2.5">
+      <ScrollReveal immediate className="mb-10 max-w-2xl space-y-2.5">
         <h1
-          style={{ fontSize: 'var(--text-section)' }}
+          style={{ fontSize: 'var(--text-page-title)' }}
           className="font-display font-medium leading-[1.1] tracking-[-0.02em] text-ink"
         >
           {t.locations.title}
         </h1>
         <p className="text-base text-ink-muted">{t.locations.subtitle}</p>
-      </div>
+      </ScrollReveal>
 
       {/* Info Grid */}
-      <div className="mb-10 grid gap-5 md:grid-cols-3">
+      <ScrollReveal immediate delay={0.08} className="mb-10 grid gap-5 md:grid-cols-3">
         <div className="rounded-card border border-line bg-elevated p-5">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
             <MapPin size={16} weight="bold" aria-hidden="true" className="text-accent" />
@@ -73,15 +74,15 @@ export function LocationsPage() {
           <p className="tabular-mono mt-3 text-base font-medium text-ink">
             {cms.contactPhone}
           </p>
-          <p className="tabular-mono mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
-            <EnvelopeSimple size={15} aria-hidden="true" />
+          <p className="tabular-mono mt-1 flex items-start gap-1.5 break-all text-sm text-ink-muted sm:break-normal">
+            <EnvelopeSimple size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>{cms.contactEmail}</span>
           </p>
         </div>
-      </div>
+      </ScrollReveal>
 
       {/* Indoor & Outdoor Space Breakdown */}
-      <section className="mb-10 space-y-5">
+      <ScrollReveal className="mb-10 space-y-5">
         <h2 className="font-display text-2xl font-medium text-ink">
           {t.locations.spacesHeading}
         </h2>
@@ -94,7 +95,7 @@ export function LocationsPage() {
               height={1050}
               loading="lazy"
               decoding="async"
-              className="aspect-[4/3] w-full object-cover"
+              className="aspect-[16/10] w-full object-cover sm:aspect-[4/3]"
             />
             <div className="space-y-3 p-5 sm:p-6">
               <h3 className="text-xl font-medium text-ink">
@@ -122,7 +123,7 @@ export function LocationsPage() {
               height={1050}
               loading="lazy"
               decoding="async"
-              className="aspect-[4/3] w-full object-cover"
+              className="aspect-[16/10] w-full object-cover sm:aspect-[4/3]"
             />
             <div className="space-y-3 p-5 sm:p-6">
               <h3 className="text-xl font-medium text-ink">
@@ -142,10 +143,11 @@ export function LocationsPage() {
             </div>
           </article>
         </div>
-      </section>
+      </ScrollReveal>
 
       {/* Architectural Schematic Map & Directions */}
-      <section className="grid items-center gap-6 rounded-card border border-line bg-surface/80 p-6 sm:p-8 lg:grid-cols-12">
+      <ScrollReveal>
+        <section className="grid items-center gap-6 rounded-card border border-line bg-surface/80 p-6 sm:p-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-accent">
             <Compass size={18} weight="bold" aria-hidden="true" />
@@ -160,17 +162,19 @@ export function LocationsPage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <AppLink
               to="/reservation"
-              className="kala-pressable inline-flex min-h-[44px] items-center gap-2 rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-accent-ink hover:bg-accent-hover"
+              className="kala-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
             >
               <CalendarCheck size={17} weight="bold" aria-hidden="true" />
               <span>{t.locations.ctaReserve}</span>
             </AppLink>
             <AppLink
               to="/menu"
-              className="kala-pressable inline-flex min-h-[44px] items-center gap-2 rounded-control border border-line-strong bg-elevated px-5 py-2.5 text-sm font-medium text-ink hover:border-accent"
+              className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
             >
               <span>{t.locations.ctaOrder}</span>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+              <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+                <ArrowRight size={16} weight="bold" aria-hidden="true" />
+              </span>
             </AppLink>
           </div>
         </div>
@@ -236,7 +240,8 @@ export function LocationsPage() {
             </text>
           </svg>
         </div>
-      </section>
+        </section>
+      </ScrollReveal>
     </div>
   );
 }

@@ -4,10 +4,12 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-theme: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --text-hero: clamp(2.5rem, 6vw, 5.25rem);
-  --text-section: clamp(1.75rem, 3.6vw, 3.25rem);
-  --text-card: clamp(1.2rem, 1.8vw, 1.5rem);
-  --text-lead: clamp(1.05rem, 1.4vw, 1.2rem);
+  --text-hero: clamp(2rem, 1.35rem + 2.8vw, 4.15rem);
+  --text-page-title: clamp(1.65rem, 1.25rem + 1.8vw, 2.85rem);
+  --text-section: clamp(1.45rem, 1.15rem + 1.45vw, 2.35rem);
+  --text-admin-title: clamp(1.35rem, 1.15rem + 0.85vw, 1.85rem);
+  --text-card: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem);
+  --text-lead: clamp(0.95rem, 0.9rem + 0.28vw, 1.125rem);
 
   --kala-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 

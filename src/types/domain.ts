@@ -203,4 +203,8 @@ export interface ToastMessage {
   tone: 'info' | 'success' | 'warning' | 'danger';
   title: string;
   description?: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }

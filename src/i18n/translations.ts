@@ -5,6 +5,7 @@ export interface PublicTranslation {
     home: string;
     menu: string;
     scanQr: string;
+    orders: string;
     reservation: string;
     story: string;
     locations: string;
@@ -55,6 +56,25 @@ export interface PublicTranslation {
     chapter5CtaLocations: string;
     hoverReadChapter: string;
     hoverViewProfile: string;
+    roastCurveLabel: string;
+    roastStages: Array<{
+      step: string;
+      name: string;
+      temp: string;
+      window: string;
+      summary: string;
+    }>;
+    ritualEyebrow: string;
+    ritualTitle: string;
+    ritualSubtitle: string;
+    ritualAction: string;
+    ritualItems: Array<{
+      code: string;
+      title: string;
+      params: string;
+      note: string;
+      to: string;
+    }>;
   };
   menu: {
     title: string;
@@ -85,6 +105,8 @@ export interface PublicTranslation {
     notesLabel: string;
     notesPlaceholder: string;
     closeModal: string;
+    addedToastTitle: string;
+    viewCartAction: string;
   };
   cart: {
     title: string;
@@ -131,6 +153,20 @@ export interface PublicTranslation {
   };
   order: {
     title: string;
+    hubTitle: string;
+    hubSubtitle: string;
+    lookupLabel: string;
+    lookupPlaceholder: string;
+    lookupSubmit: string;
+    lookupNotFound: string;
+    activeSectionTitle: string;
+    historySectionTitle: string;
+    emptyHubTitle: string;
+    emptyHubBody: string;
+    viewDetail: string;
+    allOrdersBack: string;
+    orderMoreCta: string;
+    activeBannerLabel: string;
     notFoundTitle: string;
     notFoundBody: string;
     backToMenu: string;
@@ -175,6 +211,7 @@ export interface PublicTranslation {
     confirmedBody: string;
     bookingCodeLabel: string;
     makeAnother: string;
+    myReservationsTitle: string;
   };
   story: {
     title: string;
@@ -193,6 +230,9 @@ export interface PublicTranslation {
     part4Body2: string;
     ctaMenu: string;
     ctaReservation: string;
+    manifesto: string;
+    standards: Array<{ label: string; value: string }>;
+    chapterLabels: [string, string, string, string];
   };
   locations: {
     title: string;
@@ -217,6 +257,7 @@ export interface PublicTranslation {
     visitHeading: string;
     hoursLabel: string;
     copyright: string;
+    backToTop: string;
   };
 }
 
@@ -226,6 +267,7 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       home: 'Beranda',
       menu: 'Menu',
       scanQr: 'Scan QR',
+      orders: 'Pesanan',
       reservation: 'Reservasi',
       story: 'Cerita',
       locations: 'Lokasi',
@@ -281,6 +323,69 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       chapter5CtaLocations: 'Lihat Lokasi',
       hoverReadChapter: 'Baca Catatan',
       hoverViewProfile: 'Lihat Profil Rasa',
+      roastCurveLabel: 'Kurva Sangrai 4 Tahap',
+      roastStages: [
+        {
+          step: '01',
+          name: 'Drying',
+          temp: '150 C',
+          window: '00:00 - 04:00',
+          summary:
+            'Uap air awal keluar perlahan agar bagian inti biji hijau memanas merata tanpa hangus di permukaan.',
+        },
+        {
+          step: '02',
+          name: 'Maillard',
+          temp: '174 C',
+          window: '04:00 - 07:30',
+          summary:
+            'Asam amino dan gula alami mulai bereaksi membentuk aroma roti panggang, kacang, dan karamel hangat.',
+        },
+        {
+          step: '03',
+          name: 'First Crack',
+          temp: '196 C',
+          window: '07:30 - 10:15',
+          summary:
+            'Rekahan pertama membuka struktur sel biji sehingga manis buah dan karakter asli kebun terdorong ke permukaan.',
+        },
+        {
+          step: '04',
+          name: 'Resting',
+          temp: 'Hari 1 - 7',
+          window: 'Degassing CO2',
+          summary:
+            'Biji sangrai didiamkan di wadah berkatup satu arah agar gas berlebih keluar stabil sebelum menyentuh grinder.',
+        },
+      ],
+      ritualEyebrow: 'Meja Cupping & Ekstraksi',
+      ritualTitle: 'Dari Mangkuk Uji Rasa ke Tiga Ritual Seduh Harian.',
+      ritualSubtitle:
+        'Sebelum masuk hopper atau rak filter, setiap lot kami uji berulang di meja cupping lalu dikalibrasi ke tiga rasio ekstraksi yang jelas.',
+      ritualAction: 'Pesan Varian Ini',
+      ritualItems: [
+        {
+          code: '01 • FILTER',
+          title: 'V60 Hand Pour',
+          params: '92 C • Rasio 1:15 • 02:45',
+          note: 'Aliran air tenang menjaga kejernihan bunga jeruk, teh hitam, dan manis tebu dari biji Single Origin.',
+          to: '/menu?item=manual-brew-v60-java-gunung-halu',
+        },
+        {
+          code: '02 • TEKANAN',
+          title: 'House Espresso',
+          params: '9 Bar • Rasio 1:2 • 28 dtk',
+          note: 'Tarik ekstraksi padat sebagai fondasi Cafe Latte, Cappuccino, dan Kala Aren Oat Latte tiap pagi.',
+          to: '/menu?item=kala-aren-oat-latte',
+        },
+        {
+          code: '03 • RENDAMAN',
+          title: 'Cold Steep',
+          params: '4 C • Rasio 1:10 • 16 Jam',
+          note: 'Ekstraksi dingin lambat yang menekankan rasa cokelat gelap rendah keasaman dengan akhir bersih.',
+          to: '/menu?item=kala-cold-brew',
+        },
+      ],
     },
     menu: {
       title: 'Menu & Pemesanan',
@@ -313,6 +418,8 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       notesLabel: 'Catatan untuk Barista (Opsional)',
       notesPlaceholder: 'Misal: es sedikit, pisah gula',
       closeModal: 'Tutup',
+      addedToastTitle: 'Ditambahkan ke keranjang',
+      viewCartAction: 'Keranjang',
     },
     cart: {
       title: 'Keranjang Pesanan',
@@ -363,6 +470,22 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
     },
     order: {
       title: 'Pelacakan Pesanan & Struk Digital',
+      hubTitle: 'Status & Riwayat Pesanan',
+      hubSubtitle:
+        'Pantau progres pesanan aktif dari bar atau lacak struk digital dengan memasukkan kode pesanan Anda.',
+      lookupLabel: 'Lacak Kode Pesanan',
+      lookupPlaceholder: 'Contoh: KALA-2612-001',
+      lookupSubmit: 'Lacak',
+      lookupNotFound: 'Kode pesanan tidak ditemukan di daftar perangkat ini.',
+      activeSectionTitle: 'Pesanan Aktif Saat Ini',
+      historySectionTitle: 'Riwayat Pesanan Selesai & Batal',
+      emptyHubTitle: 'Belum ada pesanan tersimpan.',
+      emptyHubBody:
+        'Pesan kopi atau pastry favorit Anda dari halaman Menu, lalu status pembuatannya akan tampil di sini.',
+      viewDetail: 'Lihat Detail & Struk',
+      allOrdersBack: 'Semua Pesanan',
+      orderMoreCta: 'Tambah Pesanan',
+      activeBannerLabel: 'Pesanan Aktif',
       notFoundTitle: 'Kode pesanan tidak ditemukan.',
       notFoundBody:
         'Periksa kembali kode pesanan Anda atau buat pesanan simulasi baru dari halaman Menu.',
@@ -411,6 +534,7 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
         'Simpan kode booking di bawah ini untuk ditunjukkan kepada tim kami saat kedatangan.',
       bookingCodeLabel: 'Kode Booking',
       makeAnother: 'Buat Reservasi Baru',
+      myReservationsTitle: 'Reservasi di Perangkat Ini',
     },
     story: {
       title: 'Catatan Sangrai & Asal Biji',
@@ -438,6 +562,19 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
         'Tanggal sangrai tercantum jelas pada setiap bungkus biji yang kami seduh sehingga kesegarannya dapat diperiksa langsung di meja.',
       ctaMenu: 'Lihat Menu Hari Ini',
       ctaReservation: 'Pesan Meja',
+      manifesto:
+        'Waktu dalam kopi bukan variabel untuk dipersingkat. Kami mencatat tanggal petik, suhu first crack, hingga lama resting agar setiap gelas dapat dipertanggungjawabkan secara jujur.',
+      standards: [
+        { label: 'Batch Sangrai', value: '3 - 5 kg / siklus' },
+        { label: 'Waktu Resting', value: '5 - 7 Hari' },
+        { label: 'Kalibrasi Pagi', value: '06:30 WIB' },
+      ],
+      chapterLabels: [
+        '01 • Kebun & Petik Merah',
+        '02 • Drum Besi Cor',
+        '03 • Meja Cupping',
+        '04 • Bar & Dapur Pagi',
+      ],
     },
     locations: {
       title: 'Lokasi & Jam Operasional',
@@ -472,6 +609,7 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       visitHeading: 'Kunjungan',
       hoursLabel: 'Buka setiap hari',
       copyright: 'KALA ROASTERY. Seluruh hak cipta dilindungi.',
+      backToTop: 'Kembali ke Atas',
     },
   },
   en: {
@@ -479,6 +617,7 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       home: 'Home',
       menu: 'Menu',
       scanQr: 'Scan QR',
+      orders: 'Orders',
       reservation: 'Reservation',
       story: 'Story',
       locations: 'Locations',
@@ -534,6 +673,69 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       chapter5CtaLocations: 'View Locations',
       hoverReadChapter: 'Read Notes',
       hoverViewProfile: 'View Tasting Profile',
+      roastCurveLabel: 'Four-Stage Roast Curve',
+      roastStages: [
+        {
+          step: '01',
+          name: 'Drying',
+          temp: '150 C',
+          window: '00:00 - 04:00',
+          summary:
+            'Initial moisture escapes gently so green bean centers warm evenly without scorching the outer chaff.',
+        },
+        {
+          step: '02',
+          name: 'Maillard',
+          temp: '174 C',
+          window: '04:00 - 07:30',
+          summary:
+            'Amino acids and natural sugars brown together, building toasted grain, roasted nut, and warm caramel aromatics.',
+        },
+        {
+          step: '03',
+          name: 'First Crack',
+          temp: '196 C',
+          window: '07:30 - 10:15',
+          summary:
+            'First crack opens internal bean structure, lifting fruit clarity and regional terroir without burnt bitterness.',
+        },
+        {
+          step: '04',
+          name: 'Resting',
+          temp: 'Day 1 - 7',
+          window: 'CO2 Degassing',
+          summary:
+            'Freshly roasted lots rest in one-way valve bins so volatile CO2 settles before ever touching the grinder.',
+        },
+      ],
+      ritualEyebrow: 'Cupping Table & Extraction',
+      ritualTitle: 'From Cupping Bowls to Three Daily Brew Rituals.',
+      ritualSubtitle:
+        'Before entering any hopper or filter rack, every batch is cupped blind and calibrated across three clear extraction methods.',
+      ritualAction: 'Order This Brew',
+      ritualItems: [
+        {
+          code: '01 • FILTER',
+          title: 'V60 Hand Pour',
+          params: '92 C • Ratio 1:15 • 02:45',
+          note: 'Steady spiral pours highlight citrus blossom, black tea clarity, and clean cane sweetness in Single Origin lots.',
+          to: '/menu?item=manual-brew-v60-java-gunung-halu',
+        },
+        {
+          code: '02 • PRESSURE',
+          title: 'House Espresso',
+          params: '9 Bar • Ratio 1:2 • 28s',
+          note: 'Syrupy calibrated espresso pulls forming the backbone of our Cafe Latte, Cappuccino, and Kala Aren Oat Latte.',
+          to: '/menu?item=kala-aren-oat-latte',
+        },
+        {
+          code: '03 • STEEP',
+          title: 'Cold Steep',
+          params: '4 C • Ratio 1:10 • 16h',
+          note: 'Slow chilled immersion emphasizing cocoa body, muted acidity, and a smooth lingering finish.',
+          to: '/menu?item=kala-cold-brew',
+        },
+      ],
     },
     menu: {
       title: 'Menu & Ordering',
@@ -566,6 +768,8 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       notesLabel: 'Barista Note (Optional)',
       notesPlaceholder: 'Example: light ice, sugar on side',
       closeModal: 'Close',
+      addedToastTitle: 'Added to cart',
+      viewCartAction: 'Cart',
     },
     cart: {
       title: 'Your Order Cart',
@@ -616,6 +820,22 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
     },
     order: {
       title: 'Order Tracking & Digital Receipt',
+      hubTitle: 'Order Status & History',
+      hubSubtitle:
+        'Follow live brew progress from the bar or look up a digital receipt using your order code.',
+      lookupLabel: 'Track Order Code',
+      lookupPlaceholder: 'Example: KALA-2612-001',
+      lookupSubmit: 'Track',
+      lookupNotFound: 'Order code was not found on this device.',
+      activeSectionTitle: 'Active Orders',
+      historySectionTitle: 'Completed & Cancelled History',
+      emptyHubTitle: 'No saved orders yet.',
+      emptyHubBody:
+        'Pick your coffee or pastry from the Menu page and live preparation status will appear here.',
+      viewDetail: 'View Details & Receipt',
+      allOrdersBack: 'All Orders',
+      orderMoreCta: 'Order More',
+      activeBannerLabel: 'Active Orders',
       notFoundTitle: 'Order code not found.',
       notFoundBody:
         'Double-check your order code or place a new demo order from the Menu page.',
@@ -663,6 +883,7 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       confirmedBody: 'Keep the booking code below ready when checking in at the bar.',
       bookingCodeLabel: 'Booking Code',
       makeAnother: 'Make Another Reservation',
+      myReservationsTitle: 'Reservations on This Device',
     },
     story: {
       title: 'Roastery Notes & Sourcing',
@@ -690,6 +911,19 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
         'Roast dates are stamped openly on every batch hopper so freshness can be checked right at the bar.',
       ctaMenu: 'Explore Today Menu',
       ctaReservation: 'Reserve a Table',
+      manifesto:
+        'Time in coffee is not a variable to compress. We log picking dates, first crack temperatures, and resting days openly so every cup answers for itself.',
+      standards: [
+        { label: 'Roast Batch', value: '3 - 5 kg / cycle' },
+        { label: 'Resting Window', value: '5 - 7 Days' },
+        { label: 'Morning Dial-In', value: '06:30 WIB' },
+      ],
+      chapterLabels: [
+        '01 • Harvest & Red Cherry',
+        '02 • Cast-Iron Drum',
+        '03 • Cupping Table',
+        '04 • Morning Bar & Bakery',
+      ],
     },
     locations: {
       title: 'Location & Opening Hours',
@@ -724,6 +958,7 @@ export const TRANSLATIONS: Record<Language, PublicTranslation> = {
       visitHeading: 'Visit',
       hoursLabel: 'Open daily',
       copyright: 'KALA ROASTERY. All rights reserved.',
+      backToTop: 'Back to Top',
     },
   },
 };
