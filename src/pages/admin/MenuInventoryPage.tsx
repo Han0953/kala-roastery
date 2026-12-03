@@ -39,6 +39,14 @@ const IMAGE_OPTIONS = [
   { value: '/images/menu-sourdough-toast.webp', label: 'Sourdough Toast' },
 ];
 
+const CATEGORY_LABEL: Record<MenuCategoryId, string> = {
+  signature: 'Signature',
+  espresso: 'Espresso Based',
+  'manual-brew': 'Manual Brew',
+  'non-coffee': 'Non-Coffee',
+  bakery: 'Artisan Bakery',
+};
+
 const MODIFIER_PRESETS: Record<string, ModifierGroup[]> = {
   none: [],
   milk: MILK_COFFEE_MODIFIERS,
@@ -286,8 +294,8 @@ export function MenuInventoryPage() {
       key: 'category',
       header: 'Kategori',
       render: (row) => (
-        <span className="tabular-mono text-xs uppercase text-ink-muted">
-          {row.categoryId}
+        <span className="tabular-mono text-xs font-medium text-ink-muted">
+          {CATEGORY_LABEL[row.categoryId]}
         </span>
       ),
     },
@@ -394,6 +402,7 @@ export function MenuInventoryPage() {
           variant="primary"
           leftIcon={<Plus size={17} weight="bold" aria-hidden="true" />}
           onClick={openAddModal}
+          className="w-full sm:w-auto"
         >
           Tambah Menu
         </Button>

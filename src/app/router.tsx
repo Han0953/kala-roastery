@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, useRouteError } from 'react-router';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { HomePage } from '@/pages/public/HomePage';
@@ -9,6 +9,41 @@ import { ReservationPage } from '@/pages/public/ReservationPage';
 import { StoryPage } from '@/pages/public/StoryPage';
 import { LocationsPage } from '@/pages/public/LocationsPage';
 import { NotFoundPage } from '@/pages/public/NotFoundPage';
+
+function RouteErrorFallback() {
+  const error = useRouteError();
+  const message =
+    error instanceof Error ? error.message : 'Terjadi kendala saat memuat halaman.';
+
+  return (
+    <div className="flex min-h-[100svh] items-center justify-center bg-canvas px-4 py-12 text-ink">
+      <div className="w-full max-w-md space-y-4 rounded-card border border-line bg-elevated p-6 sm:p-8">
+        <p className="tabular-mono text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+          KALA ROASTERY
+        </p>
+        <h1 className="font-display text-2xl font-medium text-ink">
+          Terjadi Kendala Sementara
+        </h1>
+        <p className="text-sm leading-relaxed text-ink-muted">{message}</p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="kala-btn-primary inline-flex min-h-[44px] items-center justify-center rounded-control px-5 py-2.5 text-sm font-medium"
+          >
+            Muat Ulang Halaman
+          </button>
+          <a
+            href="/"
+            className="kala-btn-secondary inline-flex min-h-[44px] items-center justify-center rounded-control px-4 py-2.5 text-sm font-medium text-ink"
+          >
+            Kembali ke Beranda
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function RouteHydrateFallback() {
   return (
@@ -30,6 +65,7 @@ export const router = createBrowserRouter([
   {
     path: '/',
     Component: PublicLayout,
+    ErrorBoundary: RouteErrorFallback,
     HydrateFallback: RouteHydrateFallback,
     children: [
       { index: true, Component: HomePage },
@@ -54,6 +90,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin',
     Component: AdminLayout,
+    ErrorBoundary: RouteErrorFallback,
     HydrateFallback: RouteHydrateFallback,
     children: [
       {

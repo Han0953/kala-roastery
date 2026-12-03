@@ -198,15 +198,15 @@ export function QrCameraScanner({ onDetected }: QrCameraScannerProps) {
           isScanning ? 'aspect-square bg-[#14110F]' : 'min-h-[260px] bg-surface',
         )}
       >
+        {/* Wajib kosong tanpa children React agar DOM milik html5-qrcode tidak bentrok dengan React reconciliation */}
         <div
           id={scannerElementId}
-          className={cn(
-            'h-full w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover',
-            !isScanning && 'flex min-h-[260px] items-center justify-center text-center',
-          )}
-        >
-          {!isScanning && (
-            <div className="max-w-xs space-y-2 p-6 text-sm text-ink-muted">
+          className="h-full min-h-[260px] w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+        />
+
+        {!isScanning && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
+            <div className="max-w-xs space-y-2 text-sm text-ink-muted">
               <Camera
                 size={34}
                 aria-hidden="true"
@@ -214,8 +214,8 @@ export function QrCameraScanner({ onDetected }: QrCameraScannerProps) {
               />
               <p>{t.scan.cameraHint}</p>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {isScanning && (
           <div

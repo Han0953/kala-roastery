@@ -95,6 +95,18 @@ export function VouchersPage() {
       return;
     }
 
+    const duplicate = vouchers.find(
+      (v) =>
+        v.code.toUpperCase() === parsed.data.code.toUpperCase() &&
+        v.id !== draft.id,
+    );
+    if (duplicate) {
+      setErrors({
+        code: `Kode promo ${parsed.data.code} sudah digunakan.`,
+      });
+      return;
+    }
+
     const saved: Voucher = {
       id: draft.id ?? `vch-${Date.now()}`,
       code: parsed.data.code.toUpperCase(),
@@ -157,6 +169,7 @@ export function VouchersPage() {
           type="button"
           role="switch"
           aria-checked={row.isActive}
+          className="inline-flex min-h-[40px] items-center"
           onClick={() => {
             upsertVoucher({ ...row, isActive: !row.isActive });
             pushToast({
@@ -216,6 +229,7 @@ export function VouchersPage() {
           variant="primary"
           leftIcon={<Plus size={17} weight="bold" aria-hidden="true" />}
           onClick={openAdd}
+          className="w-full sm:w-auto"
         >
           Tambah Voucher
         </Button>

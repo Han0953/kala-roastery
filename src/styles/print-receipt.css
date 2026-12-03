@@ -16,14 +16,17 @@
   }
 
   #kala-printable-receipt,
-  #kala-printable-receipt * {
+  #kala-printable-receipt *,
+  #kala-printable-reservation,
+  #kala-printable-reservation * {
     visibility: visible !important;
     color: #000000 !important;
     background: transparent !important;
     box-shadow: none !important;
   }
 
-  #kala-printable-receipt {
+  #kala-printable-receipt,
+  #kala-printable-reservation {
     position: fixed !important;
     inset-block-start: 0 !important;
     inset-inline-start: 0 !important;

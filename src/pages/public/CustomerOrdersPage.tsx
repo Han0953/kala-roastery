@@ -196,15 +196,23 @@ export function CustomerOrdersPage() {
           </h1>
           <p className="text-base text-ink-muted">{t.order.hubSubtitle}</p>
         </div>
-        <AppLink
-          to="/menu"
-          className="kala-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
-        >
-          <span>{t.order.orderMoreCta}</span>
-          <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
-            <ArrowRight size={16} weight="bold" aria-hidden="true" />
-          </span>
-        </AppLink>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <AppLink
+            to="/reservation#cek-reservasi"
+            className="kala-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-control px-4 py-2.5 text-sm font-medium text-ink"
+          >
+            <span>{lang === 'en' ? 'Check Reservation' : 'Cek Reservasi'}</span>
+          </AppLink>
+          <AppLink
+            to="/menu"
+            className="kala-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-control px-5 py-2.5 text-sm font-medium"
+          >
+            <span>{t.order.orderMoreCta}</span>
+            <span className="kala-btn-icon-right inline-flex shrink-0 transition-transform duration-200 ease-[var(--ease-out)]">
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </span>
+          </AppLink>
+        </div>
       </ScrollReveal>
 
       {/* Order Code Lookup */}

@@ -6,6 +6,7 @@ import {
   SEED_VOUCHERS,
 } from '@/data/seed';
 import { generateBookingCode } from '@/lib/format';
+import { sortCafeTables } from '@/lib/tables';
 import { createSafeLocalStorage } from '@/store/storageHelper';
 import type {
   CafeTable,
@@ -39,23 +40,24 @@ export interface OperationsState {
 export const useOperationsStore = create<OperationsState>()(
   persist(
     (set) => ({
-      tables: SEED_TABLES,
+      tables: sortCafeTables(SEED_TABLES),
       reservations: SEED_RESERVATIONS,
       vouchers: SEED_VOUCHERS,
 
       upsertTable: (table) =>
         set((state) => {
           const exists = state.tables.some((t) => t.id === table.id);
+          const nextTables = exists
+            ? state.tables.map((t) => (t.id === table.id ? table : t))
+            : [...state.tables, table];
           return {
-            tables: exists
-              ? state.tables.map((t) => (t.id === table.id ? table : t))
-              : [...state.tables, table],
+            tables: sortCafeTables(nextTables),
           };
         }),
 
       deleteTable: (id) =>
         set((state) => ({
-          tables: state.tables.filter((t) => t.id !== id),
+          tables: sortCafeTables(state.tables.filter((t) => t.id !== id)),
         })),
 
       createReservation: (input) => {
@@ -108,7 +110,7 @@ export const useOperationsStore = create<OperationsState>()(
 
       resetOperations: () =>
         set({
-          tables: SEED_TABLES,
+          tables: sortCafeTables(SEED_TABLES),
           reservations: SEED_RESERVATIONS,
           vouchers: SEED_VOUCHERS,
         }),
@@ -129,7 +131,7 @@ export const useOperationsStore = create<OperationsState>()(
         }
         return {
           ...current,
-          tables: p.tables,
+          tables: sortCafeTables(p.tables),
           reservations: p.reservations,
           vouchers: p.vouchers,
         };

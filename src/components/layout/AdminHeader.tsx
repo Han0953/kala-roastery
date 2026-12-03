@@ -59,6 +59,18 @@ export function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
 
         <button
           type="button"
+          onClick={() =>
+            setVisitorTheme(effectiveTheme === 'artisan' ? 'lab' : 'artisan')
+          }
+          aria-label={`Ganti tema ke ${effectiveTheme === 'artisan' ? 'Modern Lab' : 'Artisan Editorial'}`}
+          className="kala-pressable inline-flex h-11 shrink-0 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink sm:hidden"
+        >
+          <Palette size={16} aria-hidden="true" className="text-ink-muted" />
+          <span>{effectiveTheme === 'artisan' ? 'Artisan' : 'Lab'}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={toggleColorMode}
           aria-label={
             effectiveMode === 'dark'

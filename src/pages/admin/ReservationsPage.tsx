@@ -1,21 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { MagnifyingGlass, Ticket } from '@phosphor-icons/react';
 import { useOperationsStore } from '@/store/useOperationsStore';
 import { useUiStore } from '@/store/useUiStore';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { KalaDataTable, type KalaColumn } from '@/components/ui/KalaDataTable';
+import { KalaModal } from '@/components/ui/KalaModal';
 import { KalaSelect } from '@/components/ui/KalaSelect';
+import {
+  ReservationPassActions,
+  ReservationPassPreview,
+  getReservationStatusLabel,
+  getReservationStatusTone,
+} from '@/components/reservation/ReservationPassPreview';
 import type { Reservation, ReservationStatus, TableArea } from '@/types/domain';
 
-const STATUS_TONE: Record<
-  ReservationStatus,
-  'warning' | 'success' | 'neutral' | 'danger'
-> = {
-  pending: 'warning',
-  confirmed: 'success',
-  completed: 'neutral',
-  cancelled: 'danger',
-};
+const STATUS_OPTIONS: Array<{ value: ReservationStatus; label: string }> = [
+  { value: 'pending', label: 'Menunggu Konfirmasi' },
+  { value: 'confirmed', label: 'Terkonfirmasi' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'cancelled', label: 'Dibatalkan' },
+];
 
 export function ReservationsPage() {
   const reservations = useOperationsStore((s) => s.reservations);
@@ -28,16 +33,27 @@ export function ReservationsPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | ReservationStatus>(
     'all',
   );
+  const [query, setQuery] = useState('');
+  const [passTargetId, setPassTargetId] = useState<string | null>(null);
+  const passRef = useRef<HTMLDivElement>(null);
 
-  const filtered = useMemo(
-    () =>
-      reservations.filter((r) => {
-        if (areaFilter !== 'all' && r.area !== areaFilter) return false;
-        if (statusFilter !== 'all' && r.status !== statusFilter) return false;
-        return true;
-      }),
-    [reservations, areaFilter, statusFilter],
-  );
+  const passTarget = passTargetId
+    ? reservations.find((r) => r.id === passTargetId) ?? null
+    : null;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return reservations.filter((r) => {
+      if (areaFilter !== 'all' && r.area !== areaFilter) return false;
+      if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        r.bookingCode.toLowerCase().includes(q) ||
+        r.guestName.toLowerCase().includes(q) ||
+        r.guestContact.toLowerCase().includes(q)
+      );
+    });
+  }, [reservations, areaFilter, statusFilter, query]);
 
   const columns: KalaColumn<Reservation>[] = [
     {
@@ -82,32 +98,39 @@ export function ReservationsPage() {
       key: 'status',
       header: 'Status',
       render: (row) => (
-        <Badge tone={STATUS_TONE[row.status]}>{row.status}</Badge>
+        <Badge tone={getReservationStatusTone(row.status)}>
+          {getReservationStatusLabel(row.status, 'id')}
+        </Badge>
       ),
     },
     {
       key: 'actions',
-      header: 'Aksi Status',
+      header: 'Aksi & Tiket',
       render: (row) => (
-        <div className="w-44 max-w-full">
-          <KalaSelect
-            ariaLabel={`Ubah status ${row.bookingCode}`}
-            value={row.status}
-            onChange={(val) => {
-              const next = val as ReservationStatus;
-              updateReservationStatus(row.id, next);
-              pushToast({
-                tone: next === 'cancelled' ? 'warning' : 'success',
-                title: `Reservasi ${row.bookingCode}: ${next}`,
-              });
-            }}
-            options={[
-              { value: 'pending', label: 'Pending' },
-              { value: 'confirmed', label: 'Confirmed' },
-              { value: 'completed', label: 'Completed' },
-              { value: 'cancelled', label: 'Cancelled' },
-            ]}
-          />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="w-44 max-w-full">
+            <KalaSelect
+              ariaLabel={`Ubah status ${row.bookingCode}`}
+              value={row.status}
+              onChange={(val) => {
+                const next = val as ReservationStatus;
+                updateReservationStatus(row.id, next);
+                pushToast({
+                  tone: next === 'cancelled' ? 'warning' : 'success',
+                  title: `Reservasi ${row.bookingCode}: ${getReservationStatusLabel(next, 'id')}`,
+                });
+              }}
+              options={STATUS_OPTIONS}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Ticket size={15} aria-hidden="true" />}
+            onClick={() => setPassTargetId(row.id)}
+          >
+            Tiket
+          </Button>
         </div>
       ),
     },
@@ -123,12 +146,28 @@ export function ReservationsPage() {
           Daftar Reservasi Meja
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Kelola permintaan meja area Indoor dan Outdoor dari formulir publik.
+          Kelola permintaan meja area Indoor dan Outdoor dari formulir publik. Perubahan status langsung terlihat saat tamu mengecek tiket reservasinya.
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="w-full sm:w-48">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 sm:max-w-sm">
+          <MagnifyingGlass
+            size={17}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+          />
+          <input
+            type="search"
+            aria-label="Cari kode booking, nama, atau kontak"
+            placeholder="Cari kode RSV, nama, atau kontak..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="min-h-[44px] w-full rounded-control border border-line-strong bg-elevated py-2 pr-3.5 pl-10 text-sm text-ink focus:border-accent"
+          />
+        </div>
+
+        <div className="w-full sm:w-44">
           <KalaSelect
             ariaLabel="Filter area"
             value={areaFilter}
@@ -140,6 +179,7 @@ export function ReservationsPage() {
             ]}
           />
         </div>
+
         <div className="w-full sm:w-52">
           <KalaSelect
             ariaLabel="Filter status reservasi"
@@ -147,10 +187,7 @@ export function ReservationsPage() {
             onChange={(v) => setStatusFilter(v as 'all' | ReservationStatus)}
             options={[
               { value: 'all', label: 'Semua Status' },
-              { value: 'pending', label: 'Pending' },
-              { value: 'confirmed', label: 'Confirmed' },
-              { value: 'completed', label: 'Completed' },
-              { value: 'cancelled', label: 'Cancelled' },
+              ...STATUS_OPTIONS,
             ]}
           />
         </div>
@@ -170,12 +207,30 @@ export function ReservationsPage() {
             onClick={() => {
               setAreaFilter('all');
               setStatusFilter('all');
+              setQuery('');
             }}
           >
             Reset Filter
           </Button>
         }
       />
+
+      <KalaModal
+        open={Boolean(passTarget)}
+        onClose={() => setPassTargetId(null)}
+        title={passTarget ? `Tiket Reservasi ${passTarget.bookingCode}` : ''}
+        closeLabel="Tutup tiket reservasi"
+      >
+        {passTarget && (
+          <div className="space-y-5">
+            <ReservationPassPreview ref={passRef} reservation={passTarget} />
+            <ReservationPassActions
+              passRef={passRef}
+              bookingCode={passTarget.bookingCode}
+            />
+          </div>
+        )}
+      </KalaModal>
     </div>
   );
 }

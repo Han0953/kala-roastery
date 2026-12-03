@@ -2,7 +2,26 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { SEED_MENU } from '@/data/seed';
 import { createSafeLocalStorage } from '@/store/storageHelper';
-import type { MenuItem } from '@/types/domain';
+import type { MenuCategoryId, MenuItem } from '@/types/domain';
+
+const CATEGORY_RANK: Record<MenuCategoryId, number> = {
+  signature: 0,
+  espresso: 1,
+  'manual-brew': 2,
+  'non-coffee': 3,
+  bakery: 4,
+};
+
+function sortCatalogItems(items: readonly MenuItem[]): MenuItem[] {
+  return [...items].sort((a, b) => {
+    const catDiff = CATEGORY_RANK[a.categoryId] - CATEGORY_RANK[b.categoryId];
+    if (catDiff !== 0) return catDiff;
+    return a.sku.localeCompare(b.sku, undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
+  });
+}
 
 export interface CatalogState {
   items: MenuItem[];
@@ -17,15 +36,15 @@ export interface CatalogState {
 export const useCatalogStore = create<CatalogState>()(
   persist(
     (set) => ({
-      items: SEED_MENU,
-      setItems: (items) => set({ items }),
+      items: sortCatalogItems(SEED_MENU),
+      setItems: (items) => set({ items: sortCatalogItems(items) }),
       upsertItem: (item) =>
         set((state) => {
           const exists = state.items.some((m) => m.id === item.id);
           const nextItems = exists
             ? state.items.map((m) => (m.id === item.id ? item : m))
-            : [item, ...state.items];
-          return { items: nextItems };
+            : [...state.items, item];
+          return { items: sortCatalogItems(nextItems) };
         }),
       deleteItem: (id) =>
         set((state) => ({
@@ -56,7 +75,7 @@ export const useCatalogStore = create<CatalogState>()(
               : m,
           ),
         })),
-      resetCatalog: () => set({ items: SEED_MENU }),
+      resetCatalog: () => set({ items: sortCatalogItems(SEED_MENU) }),
     }),
     {
       name: 'kala-roastery-catalog-v1',
@@ -65,7 +84,7 @@ export const useCatalogStore = create<CatalogState>()(
       merge: (persisted, current) => {
         const p = persisted as Partial<CatalogState> | undefined;
         if (!p || !Array.isArray(p.items)) return current;
-        return { ...current, items: p.items };
+        return { ...current, items: sortCatalogItems(p.items) };
       },
     },
   ),

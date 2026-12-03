@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Plus } from '@phosphor-icons/react';
+import { sortCafeTables, suggestNextTableDraft } from '@/lib/tables';
 import { tableSchema } from '@/lib/validation';
 import { useOperationsStore } from '@/store/useOperationsStore';
 import { useUiStore } from '@/store/useUiStore';
@@ -23,39 +24,55 @@ interface TableDraft {
   isActive: boolean;
 }
 
-function emptyTableDraft(): TableDraft {
+function buildInitialDraft(
+  tables: readonly CafeTable[],
+  area: TableArea,
+): TableDraft {
+  const suggestion = suggestNextTableDraft(tables, area);
   return {
-    code: 'IN-06',
-    label: 'Meja Indoor 06',
-    area: 'indoor',
-    capacity: '4',
+    code: suggestion.code,
+    label: suggestion.label,
+    area,
+    capacity: area === 'indoor' ? '4' : '2',
     isActive: true,
   };
 }
 
 export function TablesQrPage() {
-  const tables = useOperationsStore((s) => s.tables);
+  const rawTables = useOperationsStore((s) => s.tables);
   const upsertTable = useOperationsStore((s) => s.upsertTable);
   const deleteTable = useOperationsStore((s) => s.deleteTable);
   const pushToast = useUiStore((s) => s.pushToast);
 
+  const tables = useMemo(() => sortCafeTables(rawTables), [rawTables]);
+  const indoorTables = useMemo(
+    () => tables.filter((t) => t.area === 'indoor'),
+    [tables],
+  );
+  const outdoorTables = useMemo(
+    () => tables.filter((t) => t.area === 'outdoor'),
+    [tables],
+  );
+
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
-  const [draft, setDraft] = useState<TableDraft>(emptyTableDraft);
+  const [draft, setDraft] = useState<TableDraft>(() =>
+    buildInitialDraft(tables, 'indoor'),
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<CafeTable | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
-  const filteredTables = useMemo(
-    () =>
-      tables.filter((t) =>
-        areaFilter === 'all' ? true : t.area === areaFilter,
-      ),
-    [tables, areaFilter],
-  );
+  const filteredTables = useMemo(() => {
+    if (areaFilter === 'indoor') return indoorTables;
+    if (areaFilter === 'outdoor') return outdoorTables;
+    return tables;
+  }, [tables, indoorTables, outdoorTables, areaFilter]);
 
   const openAdd = () => {
-    setDraft(emptyTableDraft());
+    const defaultArea: TableArea =
+      areaFilter === 'outdoor' ? 'outdoor' : 'indoor';
+    setDraft(buildInitialDraft(tables, defaultArea));
     setErrors({});
     setModalOpen(true);
   };
@@ -73,12 +90,32 @@ export function TablesQrPage() {
     setModalOpen(true);
   };
 
+  const handleDraftAreaChange = (nextArea: TableArea) => {
+    if (!draft.id) {
+      const prevSuggested = suggestNextTableDraft(tables, draft.area);
+      const nextSuggested = suggestNextTableDraft(tables, nextArea);
+      const shouldSyncCode =
+        !draft.code.trim() || draft.code.trim().toUpperCase() === prevSuggested.code;
+      const shouldSyncLabel =
+        !draft.label.trim() || draft.label.trim() === prevSuggested.label;
+      setDraft({
+        ...draft,
+        area: nextArea,
+        code: shouldSyncCode ? nextSuggested.code : draft.code,
+        label: shouldSyncLabel ? nextSuggested.label : draft.label,
+      });
+      return;
+    }
+    setDraft({ ...draft, area: nextArea });
+  };
+
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
     setErrors({});
 
+    const normalizedCode = draft.code.trim().toUpperCase();
     const parsed = tableSchema.safeParse({
-      code: draft.code.toUpperCase(),
+      code: normalizedCode,
       label: draft.label,
       area: draft.area,
       capacity: Number.parseInt(draft.capacity, 10) || 0,
@@ -92,6 +129,18 @@ export function TablesQrPage() {
         if (!nextErr[key]) nextErr[key] = issue.message;
       }
       setErrors(nextErr);
+      return;
+    }
+
+    const duplicate = tables.find(
+      (t) =>
+        t.code.toUpperCase() === parsed.data.code.toUpperCase() &&
+        t.id !== draft.id,
+    );
+    if (duplicate) {
+      setErrors({
+        code: `Kode meja ${parsed.data.code} sudah digunakan. Pilih nomor lain.`,
+      });
       return;
     }
 
@@ -109,8 +158,41 @@ export function TablesQrPage() {
     pushToast({
       tone: 'success',
       title: `Meja ${saved.code} disimpan`,
+      description: `Ditempatkan berurutan di kelompok ${saved.area === 'indoor' ? 'Indoor' : 'Outdoor'}.`,
     });
   };
+
+  const renderCardGrid = (list: CafeTable[]) => (
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {list.map((table, idx) => (
+        <motion.div
+          key={table.id}
+          layout
+          initial={
+            prefersReducedMotion
+              ? { opacity: 0 }
+              : { opacity: 0, transform: 'translateY(12px)' }
+          }
+          animate={
+            prefersReducedMotion
+              ? { opacity: 1 }
+              : { opacity: 1, transform: 'translateY(0px)' }
+          }
+          transition={{
+            duration: prefersReducedMotion ? 0.14 : 0.3,
+            delay: prefersReducedMotion ? 0 : Math.min(idx, 8) * 0.035,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+        >
+          <QrTableCard
+            table={table}
+            onEdit={openEdit}
+            onDelete={setDeleteTarget}
+          />
+        </motion.div>
+      ))}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -123,13 +205,15 @@ export function TablesQrPage() {
             Meja &amp; QR Generator
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Kelola nomor meja Indoor dan Outdoor. Setiap kartu QR mengarah ke <code className="tabular-mono">/menu?table=KODE</code>.
+            Kelola nomor meja Indoor dan Outdoor secara berkelompok. Setiap kartu QR mengarah ke{' '}
+            <code className="tabular-mono">/menu?table=KODE</code>.
           </p>
         </div>
         <Button
           variant="primary"
           leftIcon={<Plus size={17} weight="bold" aria-hidden="true" />}
           onClick={openAdd}
+          className="w-full sm:w-auto"
         >
           Tambah Meja
         </Button>
@@ -142,16 +226,8 @@ export function TablesQrPage() {
         onChange={(id) => setAreaFilter(id as AreaFilter)}
         items={[
           { id: 'all', label: 'Semua Area', count: tables.length },
-          {
-            id: 'indoor',
-            label: 'Indoor',
-            count: tables.filter((t) => t.area === 'indoor').length,
-          },
-          {
-            id: 'outdoor',
-            label: 'Outdoor',
-            count: tables.filter((t) => t.area === 'outdoor').length,
-          },
+          { id: 'indoor', label: 'Indoor', count: indoorTables.length },
+          { id: 'outdoor', label: 'Outdoor', count: outdoorTables.length },
         ]}
       />
 
@@ -159,35 +235,38 @@ export function TablesQrPage() {
         <div className="rounded-card border border-line bg-elevated p-8">
           <p className="text-sm text-ink-muted">Belum ada meja pada area ini.</p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTables.map((table, idx) => (
-            <motion.div
-              key={table.id}
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, transform: 'translateY(12px)' }
-              }
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, transform: 'translateY(0px)' }
-              }
-              transition={{
-                duration: prefersReducedMotion ? 0.14 : 0.3,
-                delay: prefersReducedMotion ? 0 : Math.min(idx, 8) * 0.04,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              <QrTableCard
-                table={table}
-                onEdit={openEdit}
-                onDelete={setDeleteTarget}
-              />
-            </motion.div>
-          ))}
+      ) : areaFilter === 'all' ? (
+        <div className="space-y-8">
+          {indoorTables.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-2.5">
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Area Indoor
+                </h2>
+                <span className="tabular-mono rounded-badge bg-surface px-2.5 py-0.5 text-xs font-semibold text-ink-muted">
+                  {indoorTables.length} meja
+                </span>
+              </div>
+              {renderCardGrid(indoorTables)}
+            </section>
+          )}
+
+          {outdoorTables.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-2.5">
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Area Outdoor
+                </h2>
+                <span className="tabular-mono rounded-badge bg-surface px-2.5 py-0.5 text-xs font-semibold text-ink-muted">
+                  {outdoorTables.length} meja
+                </span>
+              </div>
+              {renderCardGrid(outdoorTables)}
+            </section>
+          )}
         </div>
+      ) : (
+        renderCardGrid(filteredTables)
       )}
 
       <KalaModal
@@ -208,25 +287,11 @@ export function TablesQrPage() {
         }
       >
         <form id="table-crud-form" onSubmit={handleSave} className="space-y-4">
-          <Input
-            label="Kode Meja (untuk URL QR)"
-            value={draft.code}
-            onChange={(e) =>
-              setDraft({ ...draft, code: e.target.value.toUpperCase() })
-            }
-            error={errors.code}
-          />
-          <Input
-            label="Label Meja"
-            value={draft.label}
-            onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-            error={errors.label}
-          />
           <div className="grid gap-4 sm:grid-cols-2">
             <KalaSelect
               label="Area"
               value={draft.area}
-              onChange={(val) => setDraft({ ...draft, area: val as TableArea })}
+              onChange={(val) => handleDraftAreaChange(val as TableArea)}
               options={[
                 { value: 'indoor', label: 'Indoor' },
                 { value: 'outdoor', label: 'Outdoor' },
@@ -242,7 +307,22 @@ export function TablesQrPage() {
               error={errors.capacity}
             />
           </div>
-          <label className="inline-flex items-center gap-2 text-sm">
+          <Input
+            label="Kode Meja (untuk URL QR)"
+            value={draft.code}
+            onChange={(e) => {
+              setDraft({ ...draft, code: e.target.value.toUpperCase() });
+              if (errors.code) setErrors({ ...errors, code: '' });
+            }}
+            error={errors.code}
+          />
+          <Input
+            label="Label Meja"
+            value={draft.label}
+            onChange={(e) => setDraft({ ...draft, label: e.target.value })}
+            error={errors.label}
+          />
+          <label className="inline-flex min-h-[40px] items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={draft.isActive}
